@@ -7,6 +7,16 @@ SITE = "https://niehewang.github.io"
 PAGES = ("index.html", "404.html", "ccf-2026.html", "research-workbench.html")
 
 
+def srcset_urls(value):
+    while value := value.lstrip(" ,\t\n\r\f"):
+        parts = value.split(maxsplit=1)
+        url = parts[0]
+        descriptors = parts[1] if len(parts) == 2 else ""
+        yield url.rstrip(",")
+        # A URL can contain a comma, including in a data URL.
+        value = descriptors if url.endswith(",") else descriptors.partition(",")[2]
+
+
 class Page(HTMLParser):
     def __init__(self, path):
         super().__init__()
@@ -28,6 +38,9 @@ class Page(HTMLParser):
         for name in ("href", "src"):
             if attributes.get(name):
                 self.references.append((line, attributes[name]))
+
+        for name in ("srcset", "imagesrcset"):
+            self.references.extend((line, url) for url in srcset_urls(attributes.get(name) or ""))
 
 
 def check_site():

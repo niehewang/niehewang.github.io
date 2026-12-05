@@ -5,7 +5,30 @@
   const STORAGE_THEME = "hewang-homepage-theme-v3";
   const STORAGE_PUB_FILTER = "hewang-homepage-pub-filter-v1";
   const STORAGE_PUB_YEAR = "hewang-homepage-pub-year-v1";
+  const STORAGE_PUB_TOPIC = "hewang-homepage-pub-topic-v1";
   const STORAGE_SCHOLAR = "hewang-homepage-scholar-v1";
+  const publicationSections = [["publications-zh", "zh"], ["publications-en", "en"]];
+  const publicationFilters = { query: "", year: "all", level: "all", topic: "all" };
+  const publicationParams = { query: "pub-q", year: "pub-year", level: "pub-level", topic: "pub-topic" };
+  const publicationIndex = new Map();
+  const publicationLevels = {
+    "ccf-a": ["CCF A", ".badge-ccf-a"],
+    "ccf-b": ["CCF B", ".badge-ccf-b"],
+    "ccf-c": ["CCF C", ".badge-ccf-c"],
+    "sci-q1": ["SCI Q1", ".badge-sci-1"],
+    "sci-q2": ["SCI Q2", ".badge-sci-2"],
+    "sci-q3": ["SCI Q3", ".badge-sci-3"],
+    "sci-q4": ["SCI Q4", ".badge-sci-4"],
+    top: ["TOP", ".badge-top"],
+    "tier-t1": ["T1", ".badge-tier-t1"],
+    "tier-t2": ["T2", ".badge-tier-t2"]
+  };
+  const publicationTopics = {
+    copyright: { zh: "模型与数据版权", en: "Model and data copyright", titles: /watermark|copyright|ownership verification|intellectual property|水印|版权|确权/ },
+    federated: { zh: "联邦学习", en: "Federated learning", titles: /federated|联邦/ },
+    privacy: { zh: "隐私与密码", en: "Privacy and cryptography", titles: /key generation|zero.trust|zero.knowledge|anonymous authentication|encryption|privacy.preserving|密钥生成|零信任|零知识|匿名身份认证|加密|隐私保护/ },
+    media: { zh: "图像与多媒体安全", en: "Image and multimedia security", titles: /reversible data hiding|image watermark|audio dnn|可逆信息隐藏|图像水印|音频深度/ }
+  };
   const pairs = [
     ["hero-zh", "hero-en"],
     ["content-zh", "content-en"],
@@ -26,6 +49,10 @@
       pubCount: "显示 {shown} / {total} 篇",
       allYears: "全部年份",
       allLevels: "全部级别",
+      allTopics: "全部主题",
+      pubEmpty: "没有符合条件的论文。试试其他关键词，或重置筛选。",
+      copySearchLink: "复制筛选链接",
+      searchLinkCopied: "已复制筛选链接",
       copyBib: "复制引用",
       copied: "已复制",
       copyFailed: "复制失败，请手动复制",
@@ -48,6 +75,10 @@
       pubCount: "Showing {shown} / {total}",
       allYears: "All years",
       allLevels: "All levels",
+      allTopics: "All topics",
+      pubEmpty: "No publications match. Try a different search or reset the filters.",
+      copySearchLink: "Copy search link",
+      searchLinkCopied: "Search link copied",
       copyBib: "Copy citation",
       copied: "Copied",
       copyFailed: "Copy failed; copy manually",
@@ -103,7 +134,7 @@
     btn.setAttribute("aria-pressed", String(isDark));
     btn.dataset.active = String(isDark);
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", isDark ? "#111318" : "#f5f7f9");
+    if (meta) meta.setAttribute("content", isDark ? "#111c19" : "#f5f3ed");
   }
 
   function setLang(lang, opts) {
@@ -151,7 +182,6 @@
     if (opts?.remember !== false) safeSet(STORAGE_LANG, next);
     updateThemeButton();
     bindActiveNav();
-    updatePublicationToolsLanguage();
     if (opts?.scroll !== false) window.scrollTo({ top: 0 });
   }
 
@@ -277,24 +307,6 @@
     return ok;
   }
 
-  function initReveal() {
-    const targets = document.querySelectorAll("section,.side-card,.stat,.pub-item,.service-card,.project-card,.mini-card,.callout,.tool-card");
-    targets.forEach((el) => el.classList.add("reveal"));
-    if (!("IntersectionObserver" in window)) {
-      targets.forEach((el) => el.classList.add("is-visible"));
-      return;
-    }
-    const io = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add("is-visible");
-          io.unobserve(entry.target);
-        }
-      });
-    }, { threshold: .06, rootMargin: "0px 0px -4% 0px" });
-    targets.forEach((el) => io.observe(el));
-  }
-
   function initScrollTools() {
     if (!document.querySelector(".scroll-progress")) {
       const progress = document.createElement("div");
@@ -331,6 +343,34 @@
     return String(value || "").toLowerCase().replace(/\s+/g, " ").trim();
   }
 
+  function normalizePublicationQuery(value) {
+    return normalizeText(String(value || "").normalize("NFKC"));
+  }
+
+  function readPublicationFilters() {
+    const params = new URL(window.location.href).searchParams;
+    const shared = Object.values(publicationParams).some((param) => params.has(param));
+    const year = shared ? params.get(publicationParams.year) : safeGet(STORAGE_PUB_YEAR);
+    const level = shared ? params.get(publicationParams.level) : safeGet(STORAGE_PUB_FILTER);
+    const topic = shared ? params.get(publicationParams.topic) : safeGet(STORAGE_PUB_TOPIC);
+    publicationFilters.query = params.get(publicationParams.query) || "";
+    publicationFilters.year = /^20\d{2}$/.test(year || "") ? year : "all";
+    publicationFilters.level = Object.hasOwn(publicationLevels, level) ? level : "all";
+    publicationFilters.topic = Object.hasOwn(publicationTopics, topic) ? topic : "all";
+  }
+
+  async function copyPublicationLink(lang) {
+    const url = new URL(window.location.href);
+    url.hash = "publications-" + lang;
+    for (const [key, param] of Object.entries(publicationParams)) {
+      const value = publicationFilters[key];
+      if (key === "query" || value !== "all") url.searchParams.set(param, value);
+      else url.searchParams.delete(param);
+    }
+    if (await copyText(url.href)) showToast(copy[lang].searchLinkCopied);
+    else window.prompt(copy[lang].copySearchLink, url.href);
+  }
+
   function updatePublicationCount(section, shown, total) {
     const count = section.querySelector(".pub-count");
     if (!count) return;
@@ -352,16 +392,26 @@
     return "";
   }
 
-  function getPublicationLevel(item) {
-    const text = normalizeText(item.textContent);
-    const levels = [];
-    if (text.includes("ccf a") || text.includes("ccf a类") || text.includes("ccf-a")) levels.push("ccf-a");
-    if (text.includes("ccf b") || text.includes("ccf b类") || text.includes("ccf-b")) levels.push("ccf-b");
-    if (text.includes("sci q1") || text.includes("sci一区")) levels.push("sci-q1");
-    if (text.includes("top")) levels.push("top");
-    if (item.querySelector(".badge-tier-t1")) levels.push("tier-t1");
-    if (item.querySelector(".badge-tier-t2")) levels.push("tier-t2");
-    return levels.join(" ");
+  function indexPublication(item) {
+    const title = item.querySelector(".pub-title");
+    const titleText = normalizePublicationQuery(title?.textContent);
+    const source = title?.querySelector("a")?.getAttribute("href");
+    const key = source || titleText;
+    const metadata = item.querySelector(".pub-meta")?.textContent || "";
+    const indexedText = normalizePublicationQuery([titleText, metadata, source].join(" "));
+    const searchableText = publicationIndex.get(key);
+    if (!searchableText?.includes(indexedText)) {
+      publicationIndex.set(key, searchableText ? searchableText + " " + indexedText : indexedText);
+    }
+    item.dataset.publicationKey = key;
+    item.dataset.level = Object.entries(publicationLevels)
+      .filter(([, [, selector]]) => item.querySelector(selector))
+      .map(([level]) => level)
+      .join(" ");
+    item.dataset.topic = Object.entries(publicationTopics)
+      .filter(([, { titles }]) => titles.test(titleText))
+      .map(([topic]) => topic)
+      .join(" ");
   }
 
   const publicationBibtex = {
@@ -612,98 +662,134 @@
     return publicationBibtex[title] || "";
   }
 
-  function filterPublications(section, term) {
-    const query = normalizeText(term);
-    const tools = section.querySelector(".pub-tools");
-    const year = tools?.querySelector(".pub-year")?.value || "all";
-    const level = tools?.querySelector(".pub-level")?.value || "all";
-    const items = Array.from(section.querySelectorAll(".pub-item"));
+  function filterPublications(section) {
+    const { query, year, level, topic } = publicationFilters;
+    const terms = normalizePublicationQuery(query).split(" ").filter(Boolean);
+    const items = section.querySelectorAll(".pub-item");
     let shown = 0;
+
     items.forEach((item) => {
-      const text = normalizeText(item.textContent);
-      const matchesQuery = !query || text.includes(query);
+      const text = publicationIndex.get(item.dataset.publicationKey) || "";
+      const matchesQuery = terms.every((term) => text.includes(term));
       const matchesYear = year === "all" || item.dataset.year === year;
-      const itemLevels = String(item.dataset.level || "").split(/\s+/);
-      const matchesLevel = level === "all" || itemLevels.includes(level) || text.includes(level.replace("-", " "));
-      const visible = matchesQuery && matchesYear && matchesLevel;
-      item.classList.toggle("hidden-by-filter", !visible);
-      if (visible) shown += 1;
+      const matchesLevel = level === "all" || item.dataset.level.split(" ").includes(level);
+      const matchesTopic = topic === "all" || item.dataset.topic.split(" ").includes(topic);
+      item.hidden = !(matchesQuery && matchesYear && matchesLevel && matchesTopic);
+      if (!item.hidden) shown += 1;
     });
-    section.querySelectorAll("h4").forEach((heading) => {
-      const list = heading.nextElementSibling;
-      if (!list || !list.classList.contains("pub-list")) return;
-      const hasVisible = Array.from(list.querySelectorAll(".pub-item"))
-        .some((item) => !item.classList.contains("hidden-by-filter"));
-      heading.classList.toggle("hidden-by-filter", !hasVisible);
+
+    section.querySelectorAll(".pub-list").forEach((list) => {
+      list.hidden = !list.querySelector(".pub-item:not([hidden])");
+      const heading = list.previousElementSibling;
+      if (heading?.tagName === "H4") heading.hidden = list.hidden;
     });
+    let category;
+    let visibleGroup = false;
+    for (const child of section.children) {
+      if (child.tagName === "H3") {
+        if (category) category.hidden = !visibleGroup;
+        category = child;
+        visibleGroup = false;
+      } else if (child.classList.contains("pub-list") && !child.hidden) {
+        visibleGroup = true;
+      }
+    }
+    if (category) category.hidden = !visibleGroup;
+
+    const scholar = section.querySelector(".scholar-sync-block");
+    if (scholar) scholar.hidden = scholar.querySelector(".pub-list").hidden;
+    section.querySelector(".pub-empty").hidden = shown > 0;
     updatePublicationCount(section, shown, items.length);
   }
 
   function buildYearOptions(section, lang) {
-    const years = Array.from(new Set(Array.from(section.querySelectorAll(".pub-item"))
-      .map((item) => item.dataset.year)
-      .filter(Boolean))).sort((a, b) => Number(b) - Number(a));
-    return [`<option value="all">${copy[lang].allYears}</option>`]
-      .concat(years.map((year) => `<option value="${year}">${year}</option>`))
+    const years = new Set(Array.from(section.querySelectorAll(".pub-item"), (item) => item.dataset.year));
+    years.add(publicationFilters.year);
+    return ['<option value="all">' + copy[lang].allYears + '</option>']
+      .concat(Array.from(years)
+        .filter((year) => /^20\d{2}$/.test(year))
+        .sort((a, b) => Number(b) - Number(a))
+        .map((year) => '<option value="' + year + '">' + year + '</option>'))
       .join("");
+  }
+
+  function updatePublicationSearch(refreshYears = false) {
+    for (const [id, lang] of publicationSections) {
+      const section = $(id);
+      const tools = section?.querySelector(".pub-tools");
+      if (!tools) continue;
+      const input = tools.querySelector(".pub-search");
+      const year = tools.querySelector(".pub-year");
+      if (input.value !== publicationFilters.query) input.value = publicationFilters.query;
+      if (refreshYears) year.innerHTML = buildYearOptions(section, lang);
+      year.value = publicationFilters.year;
+      tools.querySelector(".pub-level").value = publicationFilters.level;
+      tools.querySelector(".pub-topic").value = publicationFilters.topic;
+      filterPublications(section);
+    }
   }
 
   function enhancePublicationSearch(section, lang) {
     if (!section || section.dataset.enhanced === "true") return;
+    const note = section.querySelector(".pub-note") || section.querySelector("h3");
+    if (!note) return;
     section.dataset.enhanced = "true";
     section.querySelectorAll(".pub-item").forEach((item) => {
       item.dataset.year = getPublicationYear(item);
-      item.dataset.level = getPublicationLevel(item);
+      indexPublication(item);
     });
-    const note = section.querySelector(".pub-note") || section.querySelector("h3");
-    if (!note) return;
 
     const tools = document.createElement("div");
     tools.className = "pub-tools";
+    const strings = copy[lang];
+    const levelOptions = Object.entries(publicationLevels)
+      .map(([value, [label]]) => `<option value="${value}">${label}</option>`).join("");
+    const topicOptions = Object.entries(publicationTopics)
+      .map(([value, topic]) => `<option value="${value}">${topic[lang]}</option>`).join("");
     tools.innerHTML = [
-      `<input class="pub-search" type="search" autocomplete="off" aria-label="${copy[lang].pubPlaceholder}" placeholder="${copy[lang].pubPlaceholder}">`,
-      `<select class="pub-filter pub-year" aria-label="${copy[lang].allYears}">${buildYearOptions(section, lang)}</select>`,
-      `<select class="pub-filter pub-level" aria-label="${copy[lang].allLevels}">
-        <option value="all">${copy[lang].allLevels}</option>
-        <option value="ccf-a">CCF A</option>
-        <option value="ccf-b">CCF B</option>
-        <option value="sci-q1">SCI Q1</option>
-        <option value="top">TOP</option>
-        <option value="tier-t1">T1</option>
-        <option value="tier-t2">T2</option>
-      </select>`,
-      `<button class="pub-reset" type="button">${copy[lang].resetFilters}</button>`,
-      `<button class="pub-scholar-sync" type="button">${copy[lang].scholarSync}</button>`,
-      '<span class="pub-count"></span>'
+      `<input class="pub-search" type="search" autocomplete="off" aria-label="${strings.pubPlaceholder}" placeholder="${strings.pubPlaceholder}">`,
+      `<select class="pub-filter pub-topic" aria-label="${strings.allTopics}"><option value="all">${strings.allTopics}</option>${topicOptions}</select>`,
+      `<select class="pub-filter pub-year" aria-label="${strings.allYears}">${buildYearOptions(section, lang)}</select>`,
+      `<select class="pub-filter pub-level" aria-label="${strings.allLevels}"><option value="all">${strings.allLevels}</option>${levelOptions}</select>`,
+      `<button class="pub-reset" type="button">${strings.resetFilters}</button>`,
+      `<button class="pub-share" type="button">${strings.copySearchLink}</button>`,
+      `<button class="pub-scholar-sync" type="button">${strings.scholarSync}</button>`,
+      '<span class="pub-count" role="status"></span>'
     ].join("");
     note.insertAdjacentElement("afterend", tools);
 
+    const empty = document.createElement("p");
+    empty.className = "pub-empty";
+    empty.hidden = true;
+    empty.textContent = strings.pubEmpty;
+    tools.insertAdjacentElement("afterend", empty);
+
     const input = tools.querySelector(".pub-search");
-    const year = tools.querySelector(".pub-year");
-    const level = tools.querySelector(".pub-level");
-    const reset = tools.querySelector(".pub-reset");
-    year.value = safeGet(STORAGE_PUB_YEAR) || "all";
-    level.value = safeGet(STORAGE_PUB_FILTER) || "all";
-    input.addEventListener("input", () => filterPublications(section, input.value));
-    year.addEventListener("change", () => {
-      safeSet(STORAGE_PUB_YEAR, year.value);
-      filterPublications(section, input.value);
+    input.addEventListener("input", () => {
+      publicationFilters.query = input.value;
+      updatePublicationSearch();
     });
-    level.addEventListener("change", () => {
-      safeSet(STORAGE_PUB_FILTER, level.value);
-      filterPublications(section, input.value);
-    });
-    reset.addEventListener("click", () => {
-      input.value = "";
-      year.value = "all";
-      level.value = "all";
-      safeSet(STORAGE_PUB_YEAR, "all");
-      safeSet(STORAGE_PUB_FILTER, "all");
-      filterPublications(section, "");
+    const savedFilters = { year: STORAGE_PUB_YEAR, level: STORAGE_PUB_FILTER, topic: STORAGE_PUB_TOPIC };
+    for (const [key, storage] of Object.entries(savedFilters)) {
+      const select = tools.querySelector(".pub-" + key);
+      select.addEventListener("change", () => {
+        publicationFilters[key] = select.value;
+        safeSet(storage, select.value);
+        updatePublicationSearch();
+      });
+    }
+    tools.querySelector(".pub-reset").addEventListener("click", () => {
+      publicationFilters.query = "";
+      for (const [key, storage] of Object.entries(savedFilters)) {
+        publicationFilters[key] = "all";
+        safeSet(storage, "all");
+      }
+      updatePublicationSearch();
       input.focus();
     });
-    const scholarBtn = tools.querySelector(".pub-scholar-sync");
-    if (scholarBtn) scholarBtn.addEventListener("click", syncGoogleScholar);
+    tools.querySelector(".pub-share").addEventListener("click", () => copyPublicationLink(lang));
+    tools.querySelector(".pub-scholar-sync").addEventListener("click", syncGoogleScholar);
+
     section.querySelectorAll(".pub-item").forEach((item) => {
       if (item.querySelector(".pub-copy")) return;
       const meta = item.querySelector(".pub-meta");
@@ -711,43 +797,9 @@
       const btn = document.createElement("button");
       btn.className = "pub-copy";
       btn.type = "button";
-      btn.textContent = copy[lang].copyBib;
+      btn.textContent = strings.copyBib;
       btn.dataset.citation = getPublicationCitation(item);
       meta.appendChild(btn);
-    });
-    filterPublications(section, "");
-  }
-
-  function updatePublicationToolsLanguage() {
-    document.querySelectorAll(".pub-tools").forEach((tools) => {
-      const section = tools.closest("section");
-      if (!section) return;
-      const lang = section.id.endsWith("-en") ? "en" : "zh";
-      const input = tools.querySelector(".pub-search");
-      if (input) {
-        input.placeholder = copy[lang].pubPlaceholder;
-        input.setAttribute("aria-label", copy[lang].pubPlaceholder);
-      }
-      const year = tools.querySelector(".pub-year");
-      if (year) {
-        year.setAttribute("aria-label", copy[lang].allYears);
-        const all = year.querySelector('option[value="all"]');
-        if (all) all.textContent = copy[lang].allYears;
-      }
-      const level = tools.querySelector(".pub-level");
-      if (level) {
-        level.setAttribute("aria-label", copy[lang].allLevels);
-        const all = level.querySelector('option[value="all"]');
-        if (all) all.textContent = copy[lang].allLevels;
-      }
-      const reset = tools.querySelector(".pub-reset");
-      if (reset) reset.textContent = copy[lang].resetFilters;
-      const scholarBtn = tools.querySelector(".pub-scholar-sync");
-      if (scholarBtn && !scholarBtn.disabled) scholarBtn.textContent = copy[lang].scholarSync;
-      section.querySelectorAll(".pub-copy").forEach((btn) => {
-        btn.textContent = copy[lang].copyBib;
-      });
-      filterPublications(section, input ? input.value : "");
     });
   }
 
@@ -823,20 +875,20 @@
       const li = document.createElement("li");
       li.className = "pub-item pub-item-scholar";
       li.dataset.year = String(a.year || "");
-      li.dataset.level = "";
       const href = a.link ? ` href="${String(a.link).replace(/"/g, "&quot;")}" target="_blank" rel="noopener noreferrer"` : "";
       const mark = (a.source || "OpenAlex") === "Google Scholar" ? "GS" : "OA";
       li.innerHTML = `<span class="pub-index">${mark}</span><div><span class="pub-title"><a${href}>${String(a.title).replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))}</a></span><div class="pub-meta">${String(a.authors || "").replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))}<br><em>${String(a.publication || a.source || "OpenAlex").replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))}</em><div class="badges"></div></div></div>`;
+      indexPublication(li);
       addCitationBadge(li, a, lang);
       list.appendChild(li);
     });
-    const tools = section.querySelector(".pub-tools");
-    tools?.insertAdjacentElement("afterend", block);
+    section.querySelector(".pub-empty")?.insertAdjacentElement("afterend", block);
   }
 
   function applyScholarData(data) {
     if (!data?.articles?.length) return;
-    [[$("publications-zh"), "zh"], [$("publications-en"), "en"]].forEach(([section, lang]) => {
+    publicationSections.forEach(([id, lang]) => {
+      const section = $(id);
       if (!section) return;
       const items = Array.from(section.querySelectorAll(".pub-item:not(.pub-item-scholar)"));
       const known = new Map(items.map((item) => [normalizeScholarTitle(item.querySelector(".pub-title")?.textContent || ""), item]));
@@ -852,16 +904,16 @@
         if (item) addCitationBadge(item, a, lang);
       });
       injectScholarOnly(section, lang, data.articles, new Set(known.keys()));
-      const input = section.querySelector(".pub-search");
-      filterPublications(section, input?.value || "");
     });
+    updatePublicationSearch(true);
   }
 
   async function syncGoogleScholar() {
     const base = scholarWorkerUrl();
     const lang = currentLang();
-    const buttons = document.querySelectorAll(".pub-scholar-sync");
-    buttons.forEach((b) => { b.disabled = true; b.textContent = copy[lang].scholarSyncing; });
+    const buttons = publicationSections.map(([id, locale]) => [$(id)?.querySelector(".pub-scholar-sync"), locale])
+      .filter(([button]) => button);
+    buttons.forEach(([button, locale]) => { button.disabled = true; button.textContent = copy[locale].scholarSyncing; });
     try {
       let data;
       if (base) {
@@ -878,7 +930,7 @@
     } catch (err) {
       showToast(`Sync: ${err.message || "failed"}`);
     } finally {
-      buttons.forEach((b) => { b.disabled = false; b.textContent = copy[currentLang()].scholarSync; });
+      buttons.forEach(([button, locale]) => { button.disabled = false; button.textContent = copy[locale].scholarSync; });
     }
   }
 
@@ -903,8 +955,9 @@
   }
 
   function initPublicationSearch() {
-    enhancePublicationSearch($("publications-zh"), "zh");
-    enhancePublicationSearch($("publications-en"), "en");
+    readPublicationFilters();
+    for (const [id, lang] of publicationSections) enhancePublicationSearch($(id), lang);
+    updatePublicationSearch();
   }
 
   function initExternalLinks() {
@@ -960,7 +1013,9 @@
   function initPhotoFallback() {
     const img = $("profile-photo");
     if (!img) return;
-    img.addEventListener("error", () => {
+    function showPlaceholder() {
+      img.removeAttribute("srcset");
+      img.closest("picture")?.querySelectorAll("source").forEach((source) => source.removeAttribute("srcset"));
       img.src = "data:image/svg+xml;charset=UTF-8," + encodeURIComponent([
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 560">',
         '<rect width="420" height="560" rx="8" fill="#f5f7f9"/>',
@@ -969,7 +1024,9 @@
         '<text x="210" y="512" text-anchor="middle" font-size="26" font-family="Arial" font-weight="700" fill="#172033">Hewang Nie</text>',
         '</svg>'
       ].join(""));
-    }, { once: true });
+    }
+    img.addEventListener("error", showPlaceholder, { once: true });
+    if (img.complete && img.naturalWidth === 0) showPlaceholder();
   }
 
   function init() {
@@ -992,7 +1049,6 @@
     initScholarCache();
     if (!applyAnchorLanguage(true)) setLang(safeGet(STORAGE_LANG) || "zh", { scroll: false });
     window.addEventListener("hashchange", () => applyAnchorLanguage());
-    initReveal();
     initScrollTools();
     initCopyActions();
     initShortcuts();

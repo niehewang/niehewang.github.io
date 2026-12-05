@@ -263,8 +263,6 @@ h4 { margin: 20px 0 8px; color: var(--accent); font-size: .91rem; }
 .plain-list { margin: 0; padding-left: 20px; }
 .plain-list li { margin-bottom: 6px; }
 
-.featured-section .section-title { margin-bottom: 6px; }
-.featured-intro { margin: 0 0 14px; font-size: .9rem; }
 .featured-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

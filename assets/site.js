@@ -79,7 +79,7 @@
   }
 
   function currentLang() {
-    return (safeGet(STORAGE_LANG) || "zh") === "en" ? "en" : "zh";
+    return document.documentElement.lang === copy.en.htmlLang ? "en" : "zh";
   }
 
   function currentTheme() {
@@ -148,11 +148,46 @@
     document.querySelectorAll("[data-zh][data-en]").forEach((el) => {
       el.textContent = el.getAttribute("data-" + next);
     });
-    safeSet(STORAGE_LANG, next);
+    if (opts?.remember !== false) safeSet(STORAGE_LANG, next);
     updateThemeButton();
     bindActiveNav();
     updatePublicationToolsLanguage();
-    if (!opts || opts.scroll !== false) window.scrollTo({ top: 0, behavior: "smooth" });
+    if (opts?.scroll !== false) window.scrollTo({ top: 0 });
+  }
+
+  function getLanguageAnchor() {
+    try {
+      const id = decodeURIComponent(window.location.hash.slice(1));
+      const target = $(id);
+      const lang = target?.id.match(/-(zh|en)$/)?.[1];
+      return lang ? { target, lang } : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function applyAnchorLanguage(align = false) {
+    const anchor = getLanguageAnchor();
+    if (!anchor) return false;
+    if (anchor.lang !== currentLang()) {
+      setLang(anchor.lang, { remember: false, scroll: false });
+      align = true;
+    }
+    if (align) anchor.target.scrollIntoView({ behavior: "instant" });
+    return true;
+  }
+
+  function selectLanguage(lang) {
+    const anchor = getLanguageAnchor();
+    let target = anchor?.target;
+    if (anchor && anchor.lang !== lang) {
+      target = $(target.id.replace(/-(zh|en)$/, `-${lang}`));
+      const url = new URL(window.location.href);
+      url.hash = target?.id || "";
+      window.history.replaceState(window.history.state, "", url);
+    }
+    setLang(lang, { scroll: !target });
+    target?.scrollIntoView();
   }
 
   function bindActiveNav() {
@@ -324,6 +359,8 @@
     if (text.includes("ccf b") || text.includes("ccf b类") || text.includes("ccf-b")) levels.push("ccf-b");
     if (text.includes("sci q1") || text.includes("sci一区")) levels.push("sci-q1");
     if (text.includes("top")) levels.push("top");
+    if (item.querySelector(".badge-tier-t1")) levels.push("tier-t1");
+    if (item.querySelector(".badge-tier-t2")) levels.push("tier-t2");
     return levels.join(" ");
   }
 
@@ -351,7 +388,12 @@
   author = {Shen, Renfei and Li, Shuchang and Lu, Zhi and Li, Junming and Nie, Hewang and Lu, Songfeng},
   title = {异步分布式密钥生成技术综述},
   journal = {计算机科学与探索},
-  year = {2026}
+  year = {2026},
+  volume = {20},
+  number = {8},
+  pages = {2145--2161},
+  doi = {10.3778/j.issn.1673-9418.2511021},
+  url = {https://doi.org/10.3778/j.issn.1673-9418.2511021}
 }`,
     "watermarking for model ownership verification: invisible at deployment, activated by updates": `@article{Nie2026WatermarkingOwnershipVerification,
   author = {Nie, Hewang and Xiao, Jue and Lu, Zhi and Shen, Renfei and Yu, Chunqiang and Tang, Zhenjun},
@@ -394,14 +436,20 @@
   title = {零信任与零知识融合的匿名身份认证},
   journal = {计算机学报},
   year = {2026},
-  note = {Accepted for publication}
+  volume = {49},
+  number = {3},
+  pages = {661--678},
+  url = {https://libresource.nuc.yitlink.com/next/resource/publications/48937937}
 }`,
-    "anonymous identity authentication combining zero-trust and zero-knowledge": `@article{Lu2026AnonymousIdentityAuthentication,
+    "anonymous authentication through the fusion of zero trust and zero knowledge": `@article{Lu2026AnonymousIdentityAuthentication,
   author = {Lu, Zhi and Shen, Renfei and Nie, Hewang and Luo, Ting and Lu, Songfeng},
-  title = {Anonymous Identity Authentication Combining Zero-Trust and Zero-Knowledge},
+  title = {Anonymous Authentication Through the Fusion of Zero Trust and Zero Knowledge},
   journal = {Chinese Journal of Computers},
   year = {2026},
-  note = {Accepted for publication}
+  volume = {49},
+  number = {3},
+  pages = {661--678},
+  url = {https://libresource.nuc.yitlink.com/next/resource/publications/48937937}
 }`,
     "compression is no barrier: dataset copyright protection with compression-resistant backdoor watermarks": `@article{Nie2025CompressionResistantBackdoor,
   author = {Nie, Hewang and Yuan, Xuemei},
@@ -621,6 +669,8 @@
         <option value="ccf-b">CCF B</option>
         <option value="sci-q1">SCI Q1</option>
         <option value="top">TOP</option>
+        <option value="tier-t1">T1</option>
+        <option value="tier-t2">T2</option>
       </select>`,
       `<button class="pub-reset" type="button">${copy[lang].resetFilters}</button>`,
       `<button class="pub-scholar-sync" type="button">${copy[lang].scholarSync}</button>`,
@@ -931,14 +981,8 @@
     if (themeBtn) themeBtn.addEventListener("click", () => setTheme(currentTheme() === "dark" ? "light" : "dark"));
     const zh = $("btn-zh");
     const en = $("btn-en");
-    if (zh) zh.addEventListener("click", (e) => {
-      e.preventDefault();
-      setLang("zh");
-    });
-    if (en) en.addEventListener("click", (e) => {
-      e.preventDefault();
-      setLang("en");
-    });
+    if (zh) zh.addEventListener("click", () => selectLanguage("zh"));
+    if (en) en.addEventListener("click", () => selectLanguage("en"));
 
     window.setLang = setLang;
     window.toggleTheme = () => setTheme(currentTheme() === "dark" ? "light" : "dark");
@@ -946,7 +990,8 @@
     initPhotoFallback();
     initPublicationSearch();
     initScholarCache();
-    setLang(safeGet(STORAGE_LANG) || "zh", { scroll: false });
+    if (!applyAnchorLanguage(true)) setLang(safeGet(STORAGE_LANG) || "zh", { scroll: false });
+    window.addEventListener("hashchange", () => applyAnchorLanguage());
     initReveal();
     initScrollTools();
     initCopyActions();

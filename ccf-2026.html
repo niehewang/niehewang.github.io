@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN" data-theme="light">
 <head>
   <meta charset="UTF-8" />
@@ -997,6 +997,8 @@
       font-weight: 720;
     }
 
+    footer a { text-decoration: underline; text-underline-offset: .15em; }
+
     @media (max-width: 1120px) {
       .hero-inner { grid-template-columns: 1fr; }
       .hero-panel { max-width: 620px; }
@@ -1079,16 +1081,17 @@
       </div>
     </header>
 
+    <noscript><p>查询工具需要 JavaScript。也可以在本页底部直接打开两份 CCF 官方目录。</p></noscript>
     <section class="search-zone" aria-label="搜索与排序">
       <div class="search-row">
         <div class="search-box">
           <span class="search-icon">⌕</span>
-          <input id="q" type="search" placeholder="输入 TIFS / ICML / ACM MM / 计算机学报 / T1 中文期刊 / 安全 A 会议 ..." autocomplete="off" spellcheck="false" autofocus />
+          <input id="q" type="search" aria-label="查询会议和期刊" placeholder="输入 TIFS / ICML / ACM MM / 计算机学报 / T1 中文期刊 / 安全 A 会议 ..." autocomplete="off" spellcheck="false" autofocus />
           <button class="clear-search" type="button" id="clearBtn" aria-label="清空搜索">×</button>
         </div>
         <select class="select" id="sortBy" aria-label="排序方式">
           <option value="relevance">按相关度排序</option>
-          <option value="rank">按级别 A → C</option>
+          <option value="rank">按目录与级别排序</option>
           <option value="subject">按方向 / 目录排序</option>
           <option value="kind">按类型排序</option>
           <option value="name">按名称排序</option>
@@ -1105,6 +1108,7 @@
         <button class="example" type="button" data-query="人工智能 B 期刊">人工智能 B 期刊</button>
         <button class="example" type="button" data-query="计算机学报">计算机学报</button>
         <button class="example" type="button" data-query="T1 中文期刊">T1 中文期刊</button>
+        <button class="example" type="button" data-query="T1 英文期刊">T1 英文期刊</button>
       </div>
     </section>
 
@@ -1141,7 +1145,7 @@
         <section class="smart-answer" id="smartAnswer" aria-live="polite"></section>
 
         <div class="result-toolbar">
-          <div class="result-count">当前显示 <span class="count-number" id="count">0</span> 条结果 <span id="filterSummary"></span></div>
+          <div class="result-count" aria-live="polite">当前显示 <span class="count-number" id="count">0</span> 条结果 <span id="filterSummary"></span></div>
           <div class="view-tabs" aria-label="视图切换">
             <button class="view-tab active" type="button" id="cardViewBtn">卡片</button>
             <button class="view-tab" type="button" id="tableViewBtn">表格</button>
@@ -1182,7 +1186,8 @@
     </div>
 
     <footer>
-      数据来自《中国计算机学会推荐国际学术会议和期刊目录（第七版，2026 年 3 月更新）》及《计算领域高质量科技期刊分级目录（2025）》；本页面用于快速检索与浏览，最终以 CCF 官方目录为准。
+      资料来源为 <a href="https://www.ccf.org.cn/Academic_Evaluation/By_category/">CCF 推荐国际学术会议和期刊目录（2026 年第七版）</a> 和
+      <a href="https://www.ccf.org.cn/ccftjgjxskwml/">计算领域高质量科技期刊分级目录（2025 年，含中英文期刊）</a>。分级以 CCF 官方发布为准。
     </footer>
   </div>
 
@@ -1877,60 +1882,75 @@
   "综合|C|会议|IJTCS-FAW|International Joint Conference on Theoretical Computer Science|Springer|y"
 ];
 
-    const chineseJournalData = [
-  "中文期刊|T1|中文期刊|11-4494/TN|电子与信息学报|中国科学院空天信息创新研究院、国家自然科学基金委员会信息科学部|0",
-  "中文期刊|T1|中文期刊|11-2087/TN|电子学报|中国电子学会|0",
-  "中文期刊|T1|中文期刊|11-1784/N|科学通报|中国科学院、国家自然科学基金委员会|0",
-  "中文期刊|T1|中文期刊|11-2925/TP|计算机辅助设计与图形学学报|中国计算机学会、北京中科期刊出版有限公司|0",
-  "中文期刊|T1|中文期刊|11-1826/TP|计算机学报|中国科学院计算技术研究所、中国计算机学会|0",
-  "中文期刊|T1|中文期刊|11-1777/TP|计算机研究与发展|中国科学院计算技术研究所；中国计算机学会|0",
-  "中文期刊|T1|中文期刊|11-2560/TP|软件学报|中国科学院软件研究所、中国计算机学会|0",
-  "中文期刊|T1|中文期刊|11-2102/TN|通信学报|中国通信学会|0",
-  "中文期刊|T1|中文期刊|11-2109/TP|自动化学报|中国科学院自动化研究所、中国自动化学会|0",
-  "中文期刊|T1|中文期刊|11-5846/TP|中国科学：信息科学|中国科学院、国家自然科学基金委员会|0",
-  "中文期刊|T1|中文期刊|11-2325/N|中文信息学报|中国中文信息学会、中国科学院软件研究所|0",
-  "中文期刊|T2|中文期刊|10-1321/G2|大数据|人民邮电出版社有限公司|0",
-  "中文期刊|T2|中文期刊|11-5006/TP|计算机教育|清华大学|0",
-  "中文期刊|T2|中文期刊|50-1075/TP|计算机科学|重庆西南信息有限公司|0",
-  "中文期刊|T2|中文期刊|11-5602/TP|计算机科学与探索|华北计算技术研究所|0",
-  "中文期刊|T2|中文期刊|31-1289/TP|计算机工程|华东计算技术研究所、上海计算机学会|0",
-  "中文期刊|T2|中文期刊|43-1258/TP|计算机工程与科学|国防科技大学计算机学院|0",
-  "中文期刊|T2|中文期刊|11-2127/TP|计算机工程与应用|华北计算技术研究所|0",
-  "中文期刊|T2|中文期刊|11-2854/TP|计算机系统应用|中国科学院软件研究所|0",
-  "中文期刊|T2|中文期刊|51-1307/TP|计算机应用|四川省计算机学会、中国科学院成都分院|0",
-  "中文期刊|T2|中文期刊|10-1195/TN|密码学报|中国密码学会、北京信息科学技术研究院、科学普及出版社|0",
-  "中文期刊|T2|中文期刊|34-1089/TP|模式识别与人工智能|中国自动化学会、国家智能计算机研究开发中心、中国科学院合肥智能机械研究所|0",
-  "中文期刊|T2|中文期刊|10-1491/TP|物联网学报|人民邮电出版社有限公司|0",
-  "中文期刊|T2|中文期刊|10-1366/TP|网络与信息安全学报|人民邮电出版社有限公司|0",
-  "中文期刊|T2|中文期刊|21-1106/TP|小型微型计算机系统|中国科学院沈阳计算技术研究所|0",
-  "中文期刊|T2|中文期刊|11-3092/V|系统仿真学报|北京仿真中心、中国仿真学会|0",
-  "中文期刊|T2|中文期刊|10-1380/TN|信息安全学报|中国科学院信息工程研究所、中国科技出版传媒股份有限公司|0",
-  "中文期刊|T2|中文期刊|23-1538/TP|智能系统学报|哈尔滨工程大学、中国人工智能学会|0",
-  "中文期刊|T2|中文期刊|11-3758/TB|中国图象图形学报|中国科学院空天信息创新研究院、中国图象图形学学会、北京应用物理与计算数学研究所|0",
-  "中文期刊|T3|中文期刊|11-5948/TP|保密科学技术|国家保密科技测评中心|0",
-  "中文期刊|T3|中文期刊|32-1679/TP|高性能计算机技术|总参第五十六研究所|0",
-  "中文期刊|T3|中文期刊|61-1276/TP|航空计算技术|中国航空工业集团公司西安航空计算技术研究所|0",
-  "中文期刊|T3|中文期刊|10-1910/V|集成电路与嵌入式系统|北京航空航天大学|0",
-  "中文期刊|T3|中文期刊|11-3724/TP|计算机仿真|北京控制与电子技术研究所|0",
-  "中文期刊|T3|中文期刊|11-1775/TP|计算机工程与设计|中国航天科工集团第二研究院七 O 六所|0",
-  "中文期刊|T3|中文期刊|11-5946/TP|计算机集成制造系统|中国兵器工业集团第二一○研究所|0",
-  "中文期刊|T3|中文期刊|61-1450/TP|计算机技术与发展|陕西省计算机学会|0",
-  "中文期刊|T3|中文期刊|21-1137/TP|机器人|中国科学院沈阳自动化研究所、中国自动化学会|0",
-  "中文期刊|T3|中文期刊|51-1196/TP|计算机应用研究|四川省计算机研究院|0",
-  "中文期刊|T3|中文期刊|41-1415/TP|密码与信息安全学报|信息工程大学科研部|0",
-  "中文期刊|T3|中文期刊|42-1671/TP|软件导刊|湖北省科技信息研究院|0",
-  "中文期刊|T3|中文期刊|10-1339/TN|软件和集成电路|中国电子信息产业发展研究院、赛迪工业和信息化研究院（集团）有限公司|0",
-  "中文期刊|T3|中文期刊|10-1649/TP|数据与计算发展前沿|中国科学院计算机网络信息中心、中国科技出版传媒股份有限公司|0",
-  "中文期刊|T3|中文期刊|23-1513/Q|生物信息学|哈尔滨工业大学|0",
-  "中文期刊|T3|中文期刊|11-2124/TP|数值计算与计算机应用|中科院数学与系统科学研究院|0",
-  "中文期刊|T3|中文期刊|10-1034/T|图学学报|中国图学学会|0",
-  "中文期刊|T3|中文期刊|61-1123/TN|微电子学与计算机|西安微电子技术研究所|0",
-  "中文期刊|T3|中文期刊|10-1421/TP|网络空间安全|中国电子信息产业发展研究院、赛迪工业和信息化研究院（集团）有限公司|0",
-  "中文期刊|T3|中文期刊|11-2406/TN|信号处理|中国电子学会、中电新一代（北京）信息技术研究院|0",
-  "中文期刊|T3|中文期刊|10-1345/TP|信息安全研究|国家信息中心|0",
-  "中文期刊|T3|中文期刊|31-1859/TN|信息网络安全|公安部第三研究所、中国计算机学会|0",
-  "中文期刊|T3|中文期刊|31-1404/N|应用科学学报|上海大学、中国科学院上海技术物理研究所|0",
-  "中文期刊|T3|中文期刊|34-1228/TN|中兴通讯技术|时代出版传媒股份有限公司、深圳航天广宇工业有限公司|0"
+    const tJournalData = [
+  "T类期刊|T1|英文期刊|10-1514/G2|Big Data Mining and Analytics|清华大学|0|大数据挖掘与分析",
+  "T类期刊|T1|英文期刊|10-1284/TN|Chinese Journal of Electronics|中国电子学会、电子工业出版社|0|电子学报（英文）",
+  "T类期刊|T1|英文期刊|10-1537/TN|Cybersecurity|中国科学院信息工程研究所、中国科技出版传媒股份有限公司|0|网络空间安全科学与技术",
+  "T类期刊|T1|英文期刊|10-1014/TP|Frontiers of Computer Science|高等教育出版社有限公司、北京航空航天大学|0|计算机科学前沿",
+  "T类期刊|T1|英文期刊|33-1389/TP|Frontiers of Information Technology & Electronic Engineering|中国工程院、浙江大学|0|信息与电子工程前沿",
+  "T类期刊|T1|英文期刊|10-1193/TP|Journal of Automatica Sinica|中国自动化学会、中国科学院自动化研究所、中国科技出版传媒股份有限公司|0|自动化学报（英文）",
+  "T类期刊|T1|英文期刊|11-2296/TP|Journal of Computer Science and Technology|中科院计算所、中国计算机学会|0|计算机科学技术学报",
+  "T类期刊|T1|英文期刊|11-5847/TP|SCIENTIA SINICA Informationis|中国科学院、国家自然科学基金委员会|0|中国科学：信息科学（英文版）",
+  "T类期刊|T2|英文期刊|11-5439/TN|China Communications|中国通信学会|0|中国通信",
+  "T类期刊|T2|英文期刊|11-2126/O1|Journal of Computational Mathematics|中科院数学与系统科学研究院|0|计算数学",
+  "T类期刊|T2|英文期刊|10-1561/TP|Virtual Reality & Intelligent Hardware|中国科技出版传媒股份有限公司、北京航空航天大学|0|虚拟现实与智能硬件",
+  "T类期刊|T2|英文期刊|34-1294/TN|ZTE Communications|时代出版传媒股份有限公司、深圳航天广宇工业有限公司|0|中兴通讯技术（英文）",
+  "T类期刊|T3|英文期刊|12-1370/TN|Optoelectronics Letters|天津理工大学|0|光电子快报",
+  "T类期刊|T3|英文期刊|10-1082/Q|Quantitative Biology|高等教育出版社有限公司、清华大学|0|定量生物学",
+  "T类期刊|T3|英文期刊|10-1521/TP|Visual Computing for Industry, Biomedicine, and Art|中国图学学会|0|工医艺的可视计算",
+  "T类期刊|T1|中文期刊|11-4494/TN|电子与信息学报|中国科学院空天信息创新研究院、国家自然科学基金委员会信息科学部|0",
+  "T类期刊|T1|中文期刊|11-2087/TN|电子学报|中国电子学会|0",
+  "T类期刊|T1|中文期刊|11-1784/N|科学通报|中国科学院、国家自然科学基金委员会|0",
+  "T类期刊|T1|中文期刊|11-2925/TP|计算机辅助设计与图形学学报|中国计算机学会、北京中科期刊出版有限公司|0",
+  "T类期刊|T1|中文期刊|11-1826/TP|计算机学报|中国科学院计算技术研究所、中国计算机学会|0",
+  "T类期刊|T1|中文期刊|11-1777/TP|计算机研究与发展|中国科学院计算技术研究所；中国计算机学会|0",
+  "T类期刊|T1|中文期刊|11-2560/TP|软件学报|中国科学院软件研究所、中国计算机学会|0",
+  "T类期刊|T1|中文期刊|11-2102/TN|通信学报|中国通信学会|0",
+  "T类期刊|T1|中文期刊|11-2109/TP|自动化学报|中国科学院自动化研究所、中国自动化学会|0",
+  "T类期刊|T1|中文期刊|11-5846/TP|中国科学：信息科学|中国科学院、国家自然科学基金委员会|0",
+  "T类期刊|T1|中文期刊|11-2325/N|中文信息学报|中国中文信息学会、中国科学院软件研究所|0",
+  "T类期刊|T2|中文期刊|10-1321/G2|大数据|人民邮电出版社有限公司|0",
+  "T类期刊|T2|中文期刊|11-5006/TP|计算机教育|清华大学|0",
+  "T类期刊|T2|中文期刊|50-1075/TP|计算机科学|重庆西南信息有限公司|0",
+  "T类期刊|T2|中文期刊|11-5602/TP|计算机科学与探索|华北计算技术研究所|0",
+  "T类期刊|T2|中文期刊|31-1289/TP|计算机工程|华东计算技术研究所、上海计算机学会|0",
+  "T类期刊|T2|中文期刊|43-1258/TP|计算机工程与科学|国防科技大学计算机学院|0",
+  "T类期刊|T2|中文期刊|11-2127/TP|计算机工程与应用|华北计算技术研究所|0",
+  "T类期刊|T2|中文期刊|11-2854/TP|计算机系统应用|中国科学院软件研究所|0",
+  "T类期刊|T2|中文期刊|51-1307/TP|计算机应用|四川省计算机学会、中国科学院成都分院|0",
+  "T类期刊|T2|中文期刊|10-1195/TN|密码学报|中国密码学会、北京信息科学技术研究院、科学普及出版社|0",
+  "T类期刊|T2|中文期刊|34-1089/TP|模式识别与人工智能|中国自动化学会、国家智能计算机研究开发中心、中国科学院合肥智能机械研究所|0",
+  "T类期刊|T2|中文期刊|10-1491/TP|物联网学报|人民邮电出版社有限公司|0",
+  "T类期刊|T2|中文期刊|10-1366/TP|网络与信息安全学报|人民邮电出版社有限公司|0",
+  "T类期刊|T2|中文期刊|21-1106/TP|小型微型计算机系统|中国科学院沈阳计算技术研究所|0",
+  "T类期刊|T2|中文期刊|11-3092/V|系统仿真学报|北京仿真中心、中国仿真学会|0",
+  "T类期刊|T2|中文期刊|10-1380/TN|信息安全学报|中国科学院信息工程研究所、中国科技出版传媒股份有限公司|0",
+  "T类期刊|T2|中文期刊|23-1538/TP|智能系统学报|哈尔滨工程大学、中国人工智能学会|0",
+  "T类期刊|T2|中文期刊|11-3758/TB|中国图象图形学报|中国科学院空天信息创新研究院、中国图象图形学学会、北京应用物理与计算数学研究所|0",
+  "T类期刊|T3|中文期刊|11-5948/TP|保密科学技术|国家保密科技测评中心|0",
+  "T类期刊|T3|中文期刊|32-1679/TP|高性能计算机技术|总参第五十六研究所|0",
+  "T类期刊|T3|中文期刊|61-1276/TP|航空计算技术|中国航空工业集团公司西安航空计算技术研究所|0",
+  "T类期刊|T3|中文期刊|10-1910/V|集成电路与嵌入式系统|北京航空航天大学|0",
+  "T类期刊|T3|中文期刊|11-3724/TP|计算机仿真|北京控制与电子技术研究所|0",
+  "T类期刊|T3|中文期刊|11-1775/TP|计算机工程与设计|中国航天科工集团第二研究院七 O 六所|0",
+  "T类期刊|T3|中文期刊|11-5946/TP|计算机集成制造系统|中国兵器工业集团第二一○研究所|0",
+  "T类期刊|T3|中文期刊|61-1450/TP|计算机技术与发展|陕西省计算机学会|0",
+  "T类期刊|T3|中文期刊|21-1137/TP|机器人|中国科学院沈阳自动化研究所、中国自动化学会|0",
+  "T类期刊|T3|中文期刊|51-1196/TP|计算机应用研究|四川省计算机研究院|0",
+  "T类期刊|T3|中文期刊|41-1415/TP|密码与信息安全学报|信息工程大学科研部|0",
+  "T类期刊|T3|中文期刊|42-1671/TP|软件导刊|湖北省科技信息研究院|0",
+  "T类期刊|T3|中文期刊|10-1339/TN|软件和集成电路|中国电子信息产业发展研究院、赛迪工业和信息化研究院（集团）有限公司|0",
+  "T类期刊|T3|中文期刊|10-1649/TP|数据与计算发展前沿|中国科学院计算机网络信息中心、中国科技出版传媒股份有限公司|0",
+  "T类期刊|T3|中文期刊|23-1513/Q|生物信息学|哈尔滨工业大学|0",
+  "T类期刊|T3|中文期刊|11-2124/TP|数值计算与计算机应用|中科院数学与系统科学研究院|0",
+  "T类期刊|T3|中文期刊|10-1034/T|图学学报|中国图学学会|0",
+  "T类期刊|T3|中文期刊|61-1123/TN|微电子学与计算机|西安微电子技术研究所|0",
+  "T类期刊|T3|中文期刊|10-1421/TP|网络空间安全|中国电子信息产业发展研究院、赛迪工业和信息化研究院（集团）有限公司|0",
+  "T类期刊|T3|中文期刊|11-2406/TN|信号处理|中国电子学会、中电新一代（北京）信息技术研究院|0",
+  "T类期刊|T3|中文期刊|10-1345/TP|信息安全研究|国家信息中心|0",
+  "T类期刊|T3|中文期刊|31-1859/TN|信息网络安全|公安部第三研究所、中国计算机学会|0",
+  "T类期刊|T3|中文期刊|31-1404/N|应用科学学报|上海大学、中国科学院上海技术物理研究所|0",
+  "T类期刊|T3|中文期刊|34-1228/TN|中兴通讯技术|时代出版传媒股份有限公司、深圳航天广宇工业有限公司|0"
 ];
 
     const FLAG_META = {
@@ -1941,9 +1961,9 @@
       "g": { label: "更名", keyword: "更名 名称更新 renamed", css: "flag-g" }
     };
 
-    const subjects = ["全部", "系统", "网络", "安全", "软工", "数据库", "理论", "多媒体", "人工智能", "交互", "综合", "中文期刊"];
+    const subjects = ["全部", "系统", "网络", "安全", "软工", "数据库", "理论", "多媒体", "人工智能", "交互", "综合", "T类期刊"];
     const ranks = ["全部", "A", "B", "C", "T1", "T2", "T3"];
-    const kinds = ["全部", "期刊", "会议", "中文期刊"];
+    const kinds = ["全部", "期刊", "会议", "中文期刊", "英文期刊"];
     const flags = ["全部", "新增", "晋级", "降级", "更名"];
 
     const subjectAliases = {
@@ -1957,12 +1977,12 @@
       "人工智能": "人工智能", "ai": "人工智能", "机器学习": "人工智能", "模式识别": "人工智能", "自然语言": "人工智能", "nlp": "人工智能",
       "交互": "交互", "人机": "交互", "普适": "交互", "普适计算": "交互",
       "综合": "综合", "交叉": "综合", "新兴": "综合",
-      "中文期刊": "中文期刊", "中文": "中文期刊", "高质量": "中文期刊", "高质量期刊": "中文期刊", "高质量科技期刊": "中文期刊"
+      "高质量": "T类期刊"
     };
 
     const rankOrder = { A: 1, B: 2, C: 3, T1: 4, T2: 5, T3: 6 };
     const subjectOrder = Object.fromEntries(subjects.slice(1).map((s, i) => [s, i]));
-    const kindOrder = { "期刊": 1, "会议": 2, "中文期刊": 3 };
+    const kindOrder = { "期刊": 1, "会议": 2, "中文期刊": 3, "英文期刊": 4 };
     const sortValues = new Set(["relevance", "rank", "subject", "kind", "name"]);
 
     function safeGet(key) {
@@ -2006,9 +2026,10 @@
       };
 
       state.q = next.q;
-      state.subject = subjects.includes(next.subject) ? next.subject : "全部";
+      const legacyChineseJournals = next.subject === "中文期刊";
+      state.subject = legacyChineseJournals ? "T类期刊" : subjects.includes(next.subject) ? next.subject : "全部";
       state.rank = ranks.includes(next.rank) ? next.rank : "全部";
-      state.kind = kinds.includes(next.kind) ? next.kind : "全部";
+      state.kind = legacyChineseJournals && next.kind === "全部" ? "中文期刊" : kinds.includes(next.kind) ? next.kind : "全部";
       state.flag = flags.includes(next.flag) ? next.flag : "全部";
       state.view = next.view === "table" ? "table" : "card";
       state.sortBy = sortValues.has(next.sortBy) ? next.sortBy : "relevance";
@@ -2033,10 +2054,10 @@
       }
     }
 
-    const data = [...rawData, ...chineseJournalData].map((line, idx) => {
-      const [subject, rank, kind, abbr, name, publisher, flag] = line.split("|");
+    const data = [...rawData, ...tJournalData].map((line, idx) => {
+      const [subject, rank, kind, abbr, name, publisher, flag, alias] = line.split("|");
       const flagMeta = FLAG_META[flag] || FLAG_META["0"];
-      const searchBlob = [subject, rank, kind, abbr, name, publisher, flagMeta.label, flagMeta.keyword].join(" ");
+      const searchBlob = [subject, rank, kind, abbr, name, alias, publisher, flagMeta.label, flagMeta.keyword].join(" ");
       return {
         id: idx + 1,
         subject,
@@ -2044,6 +2065,8 @@
         kind,
         abbr,
         name,
+        displayName: alias ? name + " / " + alias : name,
+        lookupKeys: [abbr === "-" ? "" : abbr, name, alias].map(compact).filter(Boolean),
         publisher,
         flag,
         flagLabel: flagMeta.label,
@@ -2057,9 +2080,10 @@
 
     function normalize(input) {
       return String(input || "")
+        .normalize("NFKC")
         .toLowerCase()
         .replace(/&/g, " and ")
-        .replace(/[·•，。；：、（）()［\]\[\]【】{}'"“”‘’]/g, " ")
+        .replace(/[·•,，。；：、（）()［\]\[\]【】{}'"“”‘’]/g, " ")
         .replace(/[_.]/g, " ")
         .replace(/\s+/g, " ")
         .trim();
@@ -2095,48 +2119,46 @@
     }
 
     function inferFromQuery(q) {
-      const nq = normalize(q);
-      const cq = compact(q);
+      let cleaned = normalize(q);
       const inferred = { subject: null, rank: null, kind: null, flag: null, freeTokens: [] };
 
-      if (/(^|\s)(a|ccf\s*a|a类|a级)(\s|$)/i.test(nq)) inferred.rank = "A";
-      if (/(^|\s)(b|ccf\s*b|b类|b级)(\s|$)/i.test(nq)) inferred.rank = "B";
-      if (/(^|\s)(c|ccf\s*c|c类|c级)(\s|$)/i.test(nq)) inferred.rank = "C";
-      if (/(^|\s)t\s*1(类|级)?(\s|$)/i.test(nq) || /t1/i.test(cq)) inferred.rank = "T1";
-      if (/(^|\s)t\s*2(类|级)?(\s|$)/i.test(nq) || /t2/i.test(cq)) inferred.rank = "T2";
-      if (/(^|\s)t\s*3(类|级)?(\s|$)/i.test(nq) || /t3/i.test(cq)) inferred.rank = "T3";
-
-      if (/期刊|journal|journals/.test(nq)) inferred.kind = "期刊";
-      if (/会议|conference|conf|symposium|workshop/.test(nq)) inferred.kind = "会议";
-      if (/中文期刊|高质量期刊|高质量科技期刊/.test(nq)) inferred.kind = "中文期刊";
-      if (inferred.rank && inferred.rank.startsWith("T")) inferred.kind = "中文期刊";
-
-      if (/新增|new/.test(nq)) inferred.flag = "新增";
-      if (/晋级|升级|promot/.test(nq)) inferred.flag = "晋级";
-      if (/降级|demot/.test(nq)) inferred.flag = "降级";
-      if (/更名|名称更新|renam/.test(nq)) inferred.flag = "更名";
-
-      const aliasKeys = Object.keys(subjectAliases).sort((a,b) => b.length - a.length);
-      for (const key of aliasKeys) {
-        if (nq.includes(key.toLowerCase()) || cq.includes(compact(key))) {
-          inferred.subject = subjectAliases[key];
-          break;
-        }
+      function take(pattern, category, value) {
+        cleaned = cleaned.replace(pattern, (_, token) => {
+          inferred[category] ||= typeof value === "function" ? value(token) : value;
+          return " ";
+        });
       }
 
-      let cleaned = nq
-        .replace(/\bccf\b/g, " ")
-        .replace(/\bclass\b|\brank\b/g, " ")
-        .replace(/\b(a|b|c|t1|t2|t3)\b/g, " ")
-        .replace(/a类|b类|c类|a级|b级|c级|t1类|t2类|t3类|t1级|t2级|t3级/g, " ")
-        .replace(/中文期刊|高质量科技期刊|高质量期刊|期刊|会议|journal|journals|conference|conf|symposium|workshop/g, " ")
-        .replace(/新增|晋级|升级|降级|更名|名称更新|new|promoted|demoted|renamed/g, " ");
-      if (inferred.subject) {
-        for (const [k, v] of Object.entries(subjectAliases)) {
-          if (v === inferred.subject) cleaned = cleaned.replace(new RegExp(k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "ig"), " ");
-        }
+      const upper = token => token.toUpperCase();
+      take(/\bccf[\s-]*([abc])\b/g, "rank", upper);
+      take(/\b([abc])\s*[类级]/g, "rank", upper);
+      take(/\bt\s*([123])\b(?:\s*[类级])?/g, "rank", token => "T" + token);
+      take(/高质量(?:科技)?期刊|t\s*类(?:期刊)?/g, "subject", "T类期刊");
+      take(/中文期刊|\bchinese\s+journals?\b/g, "kind", "中文期刊");
+      take(/英文期刊|\benglish\s+journals?\b/g, "kind", "英文期刊");
+      if (inferred.rank?.startsWith("T") || inferred.subject === "T类期刊") {
+        take(/(?:^|\s)中文(?=\s|$)/g, "kind", "中文期刊");
+        take(/(?:^|\s)英文(?=\s|$)/g, "kind", "英文期刊");
       }
-      inferred.freeTokens = normalize(cleaned).split(" ").filter(Boolean);
+      take(/期刊|\bjournals?\b/g, "kind", "期刊");
+      take(/会议|\b(?:conferences?|conf|symposium|workshops?)\b/g, "kind", "会议");
+      take(/新增|\bnew\b/g, "flag", "新增");
+      take(/晋级|升级|\bpromoted\b/g, "flag", "晋级");
+      take(/降级|\bdemoted\b/g, "flag", "降级");
+      take(/更名|名称更新|\brenamed\b/g, "flag", "更名");
+
+      const bareRank = /\b([abc])\b/g;
+      const subjectWords = cleaned.replace(bareRank, " ").trim().split(/\s+/);
+      const subject = subjectWords.map(word => Object.hasOwn(subjectAliases, word) ? subjectAliases[word] : null).find(Boolean);
+      inferred.subject ||= subject || null;
+      if (/^[abc]$/.test(cleaned.trim()) || inferred.subject || inferred.kind || inferred.flag) {
+        take(bareRank, "rank", upper);
+      }
+      if (inferred.rank) {
+        cleaned = cleaned.replace(/\b(?:ccf|class|rank)\b/g, " ");
+      }
+
+      inferred.freeTokens = cleaned.trim().split(/\s+/).filter(word => word && (!Object.hasOwn(subjectAliases, word) || subjectAliases[word] !== inferred.subject));
       return inferred;
     }
 
@@ -2183,20 +2205,21 @@
       if (!q.trim()) return true;
       if (inferred.subject && item.subject !== inferred.subject) return false;
       if (inferred.rank && item.rank !== inferred.rank) return false;
-      if (inferred.kind && item.kind !== inferred.kind) return false;
+      if (inferred.kind === "期刊" && item.kind === "会议") return false;
+      if (inferred.kind && inferred.kind !== "期刊" && item.kind !== inferred.kind) return false;
       if (inferred.flag && item.flagLabel !== inferred.flag) return false;
-      const score = scoreItem(item, q, inferred);
-      if (score > 0 && !inferred.freeTokens.length) return true;
-      if (inferred.freeTokens.length) {
-        const allFreeMatched = inferred.freeTokens.every(t => item.norm.includes(t) || compact(item.abbr).includes(compact(t)) || compact(item.name).includes(compact(t)));
-        return allFreeMatched || score >= 160;
-      }
-      return score > 0;
+      return inferred.freeTokens.every(token => {
+        const key = compact(token);
+        return item.norm.includes(token) || (key && item.lookupKeys.some(value => value.includes(key)));
+      });
     }
 
     function getResults() {
-      const inferred = inferFromQuery(state.q);
-      let results = data.filter(item => passesExplicitFilters(item) && matchesQuery(item, state.q, inferred))
+      const lookupKey = compact(state.q);
+      const exact = lookupKey ? data.filter(item => item.lookupKeys.includes(lookupKey)) : [];
+      const inferred = exact.length ? { freeTokens: [] } : inferFromQuery(state.q);
+      let results = (exact.length ? exact : data.filter(item => matchesQuery(item, state.q, inferred)))
+        .filter(passesExplicitFilters)
         .map(item => ({ ...item, score: scoreItem(item, state.q, inferred) }));
 
       if (state.sortBy === "relevance") {
@@ -2224,14 +2247,14 @@
       const journal = data.filter(d => d.kind === "期刊").length;
       const conf = data.filter(d => d.kind === "会议").length;
       const a = data.filter(d => d.rank === "A").length;
-      const cnJournal = data.filter(d => d.kind === "中文期刊").length;
+      const tJournal = data.filter(d => d.subject === "T类期刊").length;
       const t1 = data.filter(d => d.rank === "T1").length;
       $("#stats").innerHTML = [
         ["总条目", total],
         ["国际期刊", journal],
         ["会议", conf],
         ["A 类", a],
-        ["中文期刊", cnJournal],
+        ["T 类期刊", tJournal],
         ["T1 类", t1]
       ].map(([label, val]) => `<div class="stat"><strong>${val}</strong><span>${label}</span></div>`).join("");
     }
@@ -2239,7 +2262,7 @@
     function renderSmartAnswer(results) {
       const box = $("#smartAnswer");
       const q = state.q.trim();
-      if (!q || results.length !== 1 && !(results[0] && results[0].score >= 900)) {
+      if (!q || results.length !== 1) {
         box.classList.remove("show");
         box.innerHTML = "";
         return;
@@ -2255,7 +2278,7 @@
           <div class="answer-rank">${item.rank}</div>
           <div>
             <h2 class="answer-title">${escapeHTML(item.abbr || item.name)}</h2>
-            <div class="answer-meta">${escapeHTML(item.name)}</div>
+            <div class="answer-meta">${escapeHTML(item.displayName)}</div>
             <div class="answer-meta">${escapeHTML(item.subject)} · ${escapeHTML(rankText(item))} 类 · ${escapeHTML(item.kind)} · ${escapeHTML(item.publisher || "-")}${item.flag !== "0" ? " · " + escapeHTML(item.flagLabel) : ""}</div>
           </div>
           <div class="card-tags">
@@ -2268,7 +2291,7 @@
     }
 
     function formatItem(item) {
-      return `${item.abbr || item.name}｜${item.name}｜${item.subject}｜${rankText(item)}类｜${item.kind}｜${item.publisher || "-"}` + (item.flag !== "0" ? `｜${item.flagLabel}` : "");
+      return `${item.abbr || item.name}｜${item.displayName}｜${item.subject}｜${rankText(item)}类｜${item.kind}｜${item.publisher || "-"}` + (item.flag !== "0" ? `｜${item.flagLabel}` : "");
     }
 
     function renderCards(results) {
@@ -2282,7 +2305,7 @@
             </div>
             <span class="rank-badge ${rankClass(item.rank)}">${escapeHTML(rankText(item))}</span>
           </div>
-          <p class="paper-name">${highlight(item.name, state.q)}</p>
+          <p class="paper-name">${highlight(item.displayName, state.q)}</p>
           <div class="publisher">出版社 / 主办方：${highlight(item.publisher || "-", state.q)}</div>
           <div class="card-tags">
             <span class="subject-badge">${escapeHTML(item.subject)}</span>
@@ -2301,7 +2324,7 @@
           <td class="center"><span class="rank-badge ${rankClass(item.rank)}">${escapeHTML(rankText(item))}</span></td>
           <td class="center">${escapeHTML(item.kind)}</td>
           <td><span class="t-abbr">${highlight(item.abbr && item.abbr !== "-" ? item.abbr : "无简称", state.q)}</span></td>
-          <td><span class="t-name">${highlight(item.name, state.q)}</span></td>
+          <td><span class="t-name">${highlight(item.displayName, state.q)}</span></td>
           <td>${highlight(item.publisher || "-", state.q)}</td>
           <td>${item.flag !== "0" ? `<span class="flag-badge ${item.flagCss}">${escapeHTML(item.flagLabel)}</span>` : "—"}</td>
         </tr>
@@ -2313,14 +2336,14 @@
         ["A期刊", "A", "期刊"], ["A会议", "A", "会议"],
         ["B期刊", "B", "期刊"], ["B会议", "B", "会议"],
         ["C期刊", "C", "期刊"], ["C会议", "C", "会议"],
-        ["T1中文期刊", "T1", "中文期刊"], ["T2中文期刊", "T2", "中文期刊"], ["T3中文期刊", "T3", "中文期刊"]
+        ["T1期刊", "T1", "全部"], ["T2期刊", "T2", "全部"], ["T3期刊", "T3", "全部"]
       ];
       const rows = subjects.slice(1);
       let html = `<div class="matrix-cell head">方向/目录</div>` + columns.map(([label]) => `<div class="matrix-cell head">${label}</div>`).join("");
       for (const subj of rows) {
         html += `<div class="matrix-cell head matrix-row-label">${subj}</div>`;
         for (const [label, rank, kind] of columns) {
-          const count = data.filter(d => d.subject === subj && d.rank === rank && d.kind === kind).length;
+          const count = data.filter(d => d.subject === subj && d.rank === rank && (kind === "全部" || d.kind === kind)).length;
           html += `<button class="matrix-cell clickable" type="button" data-subject="${subj}" data-rank="${rank}" data-kind="${kind}">${count}</button>`;
         }
       }
@@ -2383,12 +2406,10 @@
     function smartApplyQuery(query) {
       state.q = query;
       $("#q").value = query;
-      const inferred = inferFromQuery(query);
-
-      state.subject = inferred.subject || "全部";
-      state.rank = inferred.rank || "全部";
-      state.kind = inferred.kind || "全部";
-      state.flag = inferred.flag || "全部";
+      state.subject = "全部";
+      state.rank = "全部";
+      state.kind = "全部";
+      state.flag = "全部";
 
       render();
     }
@@ -2419,13 +2440,6 @@
     function setupEvents() {
       $("#q").addEventListener("input", (e) => {
         state.q = e.target.value;
-        const inferred = inferFromQuery(state.q);
-        if (state.q.trim()) {
-          if (inferred.subject) state.subject = inferred.subject;
-          if (inferred.rank) state.rank = inferred.rank;
-          if (inferred.kind) state.kind = inferred.kind;
-          if (inferred.flag) state.flag = inferred.flag;
-        }
         render();
       });
 
@@ -2550,4 +2564,3 @@
   </script>
 </body>
 </html>
-

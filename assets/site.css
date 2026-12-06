@@ -342,15 +342,13 @@ h4 { margin: 20px 0 8px; color: var(--accent); font-size: .91rem; }
 .pub-meta { color: var(--muted); font-size: .84rem; overflow-wrap: anywhere; }
 .badges { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
 .badge { display: inline-flex; align-items: center; padding: 2px 6px; border-radius: 5px; background: var(--paper2); color: var(--muted); font-size: .7rem; font-weight: 650; }
-.badge-new, .badge-sci-3 { color: var(--accent); }
+.badge-new, .badge-accepted, .badge-sci-3 { color: var(--accent); }
 .badge-ccf-a, .badge-tier-t1, .badge-top { color: var(--rose); }
 .badge-ccf-b, .badge-sci-1, .badge-scholar-cites { color: var(--accent2); }
 .badge-sci-2, .badge-tier-t2 { color: var(--gold); }
 .badge-scholar-cites { text-decoration: none; }
 .pub-copy { min-height: 32px; margin-top: 6px; padding: 3px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper2); color: var(--accent2); font-size: .76rem; font-weight: 650; }
 .pub-copy:hover { border-color: var(--accent2); }
-.scholar-sync-block { margin-bottom: 16px; padding: 11px; border: 1px solid var(--line); border-radius: 9px; background: var(--paper2); }
-.scholar-sync-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; color: var(--accent); font-size: .82rem; }
 .callout { padding: 14px; border: 1px solid var(--line2); border-radius: 10px; background: var(--paper2); }
 .callout strong { color: var(--ink); }
 

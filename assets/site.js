@@ -415,6 +415,14 @@
   }
 
   const publicationBibtex = {
+    "fedvkg: federated and verifiable patient-specific knowledge graph learning for clinical prediction": `@inproceedings{Shen2026FedVKG,
+  author = {Shen, Renfei and Lu, Zhi and Li, Junming and Nie, Hewang and Liu, Fang and Lu, Songfeng},
+  title = {{FedVKG}: Federated and Verifiable Patient-Specific Knowledge Graph Learning for Clinical Prediction},
+  booktitle = {IEEE International Conference on Bioinformatics and Biomedicine (BIBM)},
+  year = {2026},
+  note = {Accepted},
+  url = {https://www3.cs.stonybrook.edu/~bibm2026/BIBM2026_Accepted_Papers.html}
+}`,
     "fakemark: gradient-guided false watermark claims via robust feature fusion": `@article{Wu2026FakeMark,
   author = {Wu, Yutong and Li, Wenyue and Nie, Hewang and Zhou, Ziqi and Li, Jin and Gong, Yixiao and Lu, Songfeng},
   title = {FakeMark: Gradient-Guided False Watermark Claims via Robust Feature Fusion},
@@ -659,7 +667,18 @@
 
   function getPublicationCitation(item) {
     const title = normalizeText(item.querySelector(".pub-title")?.textContent || "");
-    return publicationBibtex[title] || "";
+    return Object.hasOwn(publicationBibtex, title) ? publicationBibtex[title] : "";
+  }
+
+  function addPublicationCopy(item, lang, citation = getPublicationCitation(item)) {
+    const meta = item.querySelector(".pub-meta");
+    if (!citation || !meta || meta.querySelector(".pub-copy")) return;
+    const button = document.createElement("button");
+    button.className = "pub-copy";
+    button.type = "button";
+    button.textContent = copy[lang].copyBib;
+    button.dataset.citation = citation;
+    meta.appendChild(button);
   }
 
   function filterPublications(section) {
@@ -697,7 +716,7 @@
     if (category) category.hidden = !visibleGroup;
 
     const scholar = section.querySelector(".scholar-sync-block");
-    if (scholar) scholar.hidden = scholar.querySelector(".pub-list").hidden;
+    if (scholar) scholar.hidden = !scholar.querySelector(".pub-item:not([hidden])");
     section.querySelector(".pub-empty").hidden = shown > 0;
     updatePublicationCount(section, shown, items.length);
   }
@@ -790,17 +809,7 @@
     tools.querySelector(".pub-share").addEventListener("click", () => copyPublicationLink(lang));
     tools.querySelector(".pub-scholar-sync").addEventListener("click", syncGoogleScholar);
 
-    section.querySelectorAll(".pub-item").forEach((item) => {
-      if (item.querySelector(".pub-copy")) return;
-      const meta = item.querySelector(".pub-meta");
-      if (!meta) return;
-      const btn = document.createElement("button");
-      btn.className = "pub-copy";
-      btn.type = "button";
-      btn.textContent = strings.copyBib;
-      btn.dataset.citation = getPublicationCitation(item);
-      meta.appendChild(btn);
-    });
+    section.querySelectorAll(".pub-item").forEach((item) => addPublicationCopy(item, lang));
   }
 
   function scholarWorkerUrl() {
@@ -822,9 +831,9 @@
     const articles = (d.results || []).map((w) => ({
       title: w.title || w.display_name || "",
       authors: (w.authorships || []).map((a) => a.author?.display_name).filter(Boolean).join(", "),
-      publication: w.primary_location?.source?.display_name || w.type || "OpenAlex",
+      publication: w.primary_location?.source?.display_name || "",
       year: w.publication_year || (w.publication_date || "").slice(0, 4),
-      citedBy: Number(w.cited_by_count || 0),
+      citedBy: w.cited_by_count ?? null,
       citedByLink: w.id || "",
       link: w.doi || w.primary_location?.landing_page_url || w.id || "",
       source: "OpenAlex"
@@ -833,78 +842,239 @@
   }
 
   function normalizeScholarTitle(value) {
-    return normalizeText(value).replace(/[^a-z0-9\u4e00-\u9fff]+/g, " ").replace(/\s+/g, " ").trim();
+    return normalizePublicationQuery(value).replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  }
+
+  function safeScholarUrl(value) {
+    try {
+      const url = new URL(value || "");
+      return (url.protocol === "https:" || url.protocol === "http:") && !url.username && !url.password ? url.href : "";
+    } catch {
+      return "";
+    }
+  }
+
+  function scholarDoi(value) {
+    let text = String(value || "").trim();
+    const address = safeScholarUrl(text);
+    if (address) {
+      const url = new URL(address);
+      if (url.hostname !== "doi.org" && url.hostname !== "dx.doi.org") return "";
+      try {
+        text = decodeURIComponent(url.pathname.slice(1));
+      } catch {
+        return "";
+      }
+    }
+    const doi = text.replace(/^doi:\s*/i, "");
+    return /^10\.\d{4,9}\/\S+$/i.test(doi) ? doi : "";
+  }
+
+  function normalizeScholarArticle(article, defaultSource) {
+    const title = typeof article?.title === "string" ? article.title.trim() : "";
+    if (!title) return null;
+    const source = String(article.source || defaultSource || "").trim() || "OpenAlex";
+    const authors = Array.isArray(article.authors)
+      ? article.authors
+      : String(article.authors || "").replace(/\bNie,\s*(He\s*wang)\b/gi, "Nie $1").split(/[,;]/);
+    const doi = scholarDoi(article.doi) || scholarDoi(article.link);
+    const doiLink = doi ? "https://doi.org/" + doi.split("/").map(encodeURIComponent).join("/") : "";
+    const venue = String(article.publication || "").trim();
+    return {
+      title,
+      authors: authors.filter((name) => typeof name === "string").map((name) => name.trim()).filter(Boolean),
+      venue: venue === source ? "" : venue,
+      year: /^20\d{2}$/.test(String(article.year || "")) ? String(article.year) : "",
+      source,
+      doi,
+      link: doiLink || safeScholarUrl(article.link),
+      citedBy: article.citedBy,
+      citedByLink: safeScholarUrl(article.citedByLink)
+    };
+  }
+
+  function setScholarLink(link, href) {
+    link.href = href;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
   }
 
   function addCitationBadge(item, article, lang) {
-    if (!item || !article) return;
-    let badge = item.querySelector(".badge-scholar-cites");
     const meta = item.querySelector(".pub-meta");
-    if (!meta) return;
+    const count = Number(article.citedBy);
+    if (!meta || article.citedBy == null || article.citedBy === "" || !Number.isFinite(count) || count < 0) return;
     let badges = meta.querySelector(".badges");
     if (!badges) {
       badges = document.createElement("div");
       badges.className = "badges";
       meta.appendChild(badges);
     }
-    if (!badge) {
-      badge = document.createElement(article.citedByLink ? "a" : "span");
-      badge.className = "badge badge-scholar-cites";
-      if (article.citedByLink) {
-        badge.href = article.citedByLink;
-        badge.target = "_blank";
-        badge.rel = "noopener noreferrer";
-      }
-      badges.appendChild(badge);
+    const tag = article.citedByLink ? "a" : "span";
+    let badge = badges.querySelector(".badge-scholar-cites");
+    if (badge?.tagName !== tag.toUpperCase()) {
+      const replacement = document.createElement(tag);
+      replacement.className = "badge badge-scholar-cites";
+      if (badge) badge.replaceWith(replacement);
+      else badges.appendChild(replacement);
+      badge = replacement;
     }
-    badge.textContent = `${copy[lang].citedBy}: ${Number(article.citedBy || 0)}`;
-    badge.title = `${article.source || "OpenAlex"}${article.citedByLink ? " · " + article.citedByLink : ""}`;
+    if (article.citedByLink) setScholarLink(badge, article.citedByLink);
+    badge.textContent = `${copy[lang].citedBy}: ${count}`;
+    badge.title = article.source;
   }
 
-  function injectScholarOnly(section, lang, articles, knownTitles) {
+  function buildScholarCitation(article) {
+    const escape = (value) => value.replace(/[\\{}%&#_$^~]/g, (character) => ({
+      "\\": "\\textbackslash{}", "{": "\\{", "}": "\\}", "%": "\\%",
+      "&": "\\&", "#": "\\#", "_": "\\_", "$": "\\$", "^": "\\textasciicircum{}", "~": "\\textasciitilde{}"
+    })[character]);
+    const identifier = (article.doi || normalizeScholarTitle(article.title)).replace(/[^\p{L}\p{N}]+/gu, "").slice(-40);
+    if (!identifier) return "";
+    const fields = {
+      title: escape(article.title),
+      author: article.authors.map(escape).join(" and "),
+      howpublished: escape(article.venue),
+      year: article.year,
+      doi: escape(article.doi),
+      url: article.link.replace(/[{}]/g, encodeURIComponent)
+    };
+    const lines = Object.entries(fields).filter(([, value]) => value).map(([name, value]) => `  ${name} = {${value}}`);
+    return `@misc{Synced${article.year}${identifier},\n${lines.join(",\n")}\n}`;
+  }
+
+  function renderScholarCard(article, index, lang) {
+    const item = document.createElement("li");
+    item.className = "pub-item pub-item-scholar";
+    item.dataset.year = article.year;
+
+    const number = document.createElement("span");
+    number.className = "pub-index";
+    number.textContent = String(index);
+
+    const content = document.createElement("div");
+    const title = document.createElement("span");
+    title.className = "pub-title";
+    if (article.link) {
+      const link = document.createElement("a");
+      setScholarLink(link, article.link);
+      link.textContent = article.title;
+      title.appendChild(link);
+    } else {
+      title.textContent = article.title;
+    }
+
+    const meta = document.createElement("div");
+    meta.className = "pub-meta";
+    article.authors.forEach((name, i) => {
+      if (i) meta.append(", ");
+      if (/^(?:he\s*wang\s+nie|nie(?:,\s*|\s+)he\s*wang|聂何望)$/i.test(name)) {
+        const self = document.createElement("span");
+        self.className = "author-me";
+        self.textContent = name;
+        meta.appendChild(self);
+      } else {
+        meta.append(name);
+      }
+    });
+    if (article.authors.length) {
+      meta.append(".");
+      if (article.venue || article.year) meta.append(document.createElement("br"), " ");
+    }
+    if (article.venue) {
+      const venue = document.createElement("em");
+      venue.textContent = article.venue;
+      meta.appendChild(venue);
+    }
+    if (article.year) meta.append(article.venue ? ", " : "", article.year, ".");
+
+    const badges = document.createElement("div");
+    badges.className = "badges";
+    const source = document.createElement("span");
+    source.className = "badge";
+    source.textContent = article.source;
+    badges.appendChild(source);
+    meta.appendChild(badges);
+    content.append(title, meta);
+    item.append(number, content);
+    indexPublication(item);
+    addCitationBadge(item, article, lang);
+    addPublicationCopy(item, lang, getPublicationCitation(item) || buildScholarCitation(article));
+    return item;
+  }
+
+  function injectScholarOnly(section, lang, articles) {
     section.querySelector(".scholar-sync-block")?.remove();
-    const fresh = articles.filter((a) => a.title && !knownTitles.has(normalizeScholarTitle(a.title))).slice(0, 30);
-    if (!fresh.length) return;
+    if (!articles.length) return;
+    let index = Math.max(0, ...Array.from(section.querySelectorAll(".pub-index"), (mark) => Number(mark.textContent.trim())).filter(Number.isFinite));
     const block = document.createElement("div");
     block.className = "scholar-sync-block";
-    const src = articles[0]?.source || "OpenAlex";
-    const label = lang === "zh" ? `${src} 同步发现的新条目` : `New entries found by ${src}`;
-    block.innerHTML = `<div class="scholar-sync-head"><strong>${label}</strong><span>${fresh.length}</span></div><ul class="pub-list scholar-sync-list"></ul>`;
-    const list = block.querySelector("ul");
-    fresh.forEach((a) => {
-      const li = document.createElement("li");
-      li.className = "pub-item pub-item-scholar";
-      li.dataset.year = String(a.year || "");
-      const href = a.link ? ` href="${String(a.link).replace(/"/g, "&quot;")}" target="_blank" rel="noopener noreferrer"` : "";
-      const mark = (a.source || "OpenAlex") === "Google Scholar" ? "GS" : "OA";
-      li.innerHTML = `<span class="pub-index">${mark}</span><div><span class="pub-title"><a${href}>${String(a.title).replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))}</a></span><div class="pub-meta">${String(a.authors || "").replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))}<br><em>${String(a.publication || a.source || "OpenAlex").replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))}</em><div class="badges"></div></div></div>`;
-      indexPublication(li);
-      addCitationBadge(li, a, lang);
-      list.appendChild(li);
+    const heading = document.createElement("h3");
+    const sources = new Set(articles.map((article) => article.source));
+    const source = sources.size === 1 ? sources.values().next().value : "";
+    heading.textContent = lang === "zh"
+      ? (source ? source + " 同步发现的新条目" : "同步发现的新条目")
+      : (source ? "New entries found by " + source : "New entries found by sync");
+    block.appendChild(heading);
+
+    let lastYear;
+    let list;
+    articles.slice(0, 30).sort((a, b) => Number(b.year) - Number(a.year)).forEach((article) => {
+      if (lastYear !== article.year) {
+        lastYear = article.year;
+        const year = document.createElement("h4");
+        year.textContent = article.year || (lang === "zh" ? "年份未收录" : "Year unavailable");
+        list = document.createElement("ul");
+        list.className = "pub-list";
+        block.append(year, list);
+      }
+      index += 1;
+      list.appendChild(renderScholarCard(article, index, lang));
     });
-    section.querySelector(".pub-empty")?.insertAdjacentElement("afterend", block);
+    section.appendChild(block);
   }
 
   function applyScholarData(data) {
-    if (!data?.articles?.length) return;
-    publicationSections.forEach(([id, lang]) => {
-      const section = $(id);
-      if (!section) return;
-      const items = Array.from(section.querySelectorAll(".pub-item:not(.pub-item-scholar)"));
-      const known = new Map(items.map((item) => [normalizeScholarTitle(item.querySelector(".pub-title")?.textContent || ""), item]));
-      data.articles.forEach((a) => {
-        const key = normalizeScholarTitle(a.title || "");
-        let item = known.get(key);
-        if (!item && key) {
-          item = items.find((x) => {
-            const t = normalizeScholarTitle(x.querySelector(".pub-title")?.textContent || "");
-            return t.length > 24 && key.length > 24 && (t.includes(key) || key.includes(t));
-          });
-        }
-        if (item) addCitationBadge(item, a, lang);
-      });
-      injectScholarOnly(section, lang, data.articles, new Set(known.keys()));
-    });
+    if (!Array.isArray(data?.articles) || !data.articles.length) return;
+    const views = publicationSections.map(([id, lang]) => [$(id), lang]).filter(([section]) => section);
+    const knownTitles = new Map();
+    const knownDois = new Map();
+    const curated = views.flatMap(([section, lang]) =>
+      Array.from(section.querySelectorAll(".pub-item:not(.pub-item-scholar)"), (item) => [item, lang]));
+    for (const [item] of curated) {
+      const title = item.querySelector(".pub-title");
+      const key = item.dataset.publicationKey;
+      const doi = scholarDoi(title?.querySelector("a")?.getAttribute("href"));
+      knownTitles.set(normalizeScholarTitle(title?.textContent), key);
+      if (doi) knownDois.set(doi.toLowerCase(), key);
+    }
+
+    const matched = new Map();
+    const fresh = [];
+    const seenTitles = new Set();
+    const seenDois = new Set();
+    for (const entry of data.articles) {
+      const article = normalizeScholarArticle(entry, data.source);
+      if (!article) continue;
+      const title = normalizeScholarTitle(article.title);
+      const doi = article.doi.toLowerCase();
+      let key = knownDois.get(doi) || knownTitles.get(title);
+      if (!key && title.length > 24) {
+        const nearMatch = [...knownTitles.keys()].find((known) => known.length > 24 && (known.includes(title) || title.includes(known)));
+        key = knownTitles.get(nearMatch);
+      }
+      if (key) {
+        matched.set(key, article);
+      } else if (!seenTitles.has(title) && !(doi && seenDois.has(doi))) {
+        fresh.push(article);
+        seenTitles.add(title);
+        if (doi) seenDois.add(doi);
+      }
+    }
+    for (const [item, lang] of curated) {
+      const article = matched.get(item.dataset.publicationKey);
+      if (article) addCitationBadge(item, article, lang);
+    }
+    for (const [section, lang] of views) injectScholarOnly(section, lang, fresh);
     updatePublicationSearch(true);
   }
 

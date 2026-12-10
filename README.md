@@ -11,7 +11,7 @@
 
 在仓库根目录运行 `python -m http.server 8000 --bind 127.0.0.1`，然后打开 [本地预览](http://127.0.0.1:8000/)。检查中英文切换、论文和招生锚点、手机宽度下的排版，再打开本次新增的论文链接。
 
-提交前可运行 `python .github/scripts/check-site.py` 检查站内链接、锚点和嵌套 404 页面引用。GitHub Actions 会在拉取请求和推送到 `main` 时运行此检查及 JavaScript 语法检查。发布后在 Actions 查看 Pages 部署记录，并在 [线上主页](https://niehewang.github.io/) 核对更新。
+提交前可运行 `python .github/scripts/check-site.py` 检查站内链接、锚点和嵌套 404 页面引用，并核对中英文导航、论文条目数及 DOI 是否一致。GitHub Actions 会在拉取请求和推送到 `main` 时运行此检查及 JavaScript 语法检查。发布后在 Actions 查看 Pages 部署记录，并在 [线上主页](https://niehewang.github.io/) 核对更新。
 
 ## 个人科研工作台 · Research OS v6
 

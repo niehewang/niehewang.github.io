@@ -1,0 +1,86 @@
+@page {
+  margin: 15mm 16mm;
+  @bottom-left { content: "niehewang.github.io"; font: 8pt sans-serif; color: #46504b; }
+  @bottom-right { content: counter(page) " / " counter(pages); font: 8pt sans-serif; color: #46504b; }
+}
+
+:root, html[data-theme="dark"] {
+  color-scheme: light;
+  --bg: white;
+  --paper: white;
+  --paper2: white;
+  --ink: #141816;
+  --text: #222;
+  --muted: #343a37;
+  --subtle: #46504b;
+  --line: #c8cfca;
+  --line2: #a3afa8;
+  --accent: #204c3e;
+  --accent2: #244c57;
+  --rose: #542636;
+  --gold: #58461c;
+  --hero-text: var(--ink);
+  --hero-muted: var(--muted);
+  --shadow: none;
+}
+
+body { min-height: 0; font-size: 10.5pt; line-height: 1.4; }
+.page { width: auto; padding: 0; }
+.site-bar, .skip-link, .scroll-progress, .back-to-top, .site-toast,
+.hero-actions, .sidebar-toggle, .nav-card, .side-card:has(.tag-cloud),
+.tool-strip, .pub-tools > :not(.pub-count), .pub-copy, .manual-citation,
+.featured-all, footer { display: none !important; }
+
+.hero {
+  display: grid;
+  grid-template: "intro portrait" / minmax(0, 1fr) 24mm;
+  gap: 8mm;
+  padding: 0 0 4mm;
+  border: 0;
+  border-bottom: 1pt solid var(--accent);
+  border-radius: 0;
+  background: white;
+  break-inside: avoid;
+}
+.hero-content { display: block; }
+.hero-title { color: var(--ink); font-size: 29pt; }
+.photo-wrap { width: 24mm; }
+.photo { border-radius: 2mm; box-shadow: none; }
+.hero-desc, .hero-subtitle, .hero-contact, .stats { margin-top: 2mm; }
+.hero .pill-link { min-height: 0; }
+.stats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3mm; margin-bottom: 1mm; padding-top: 2mm; }
+.stat-number { color: var(--ink); font-size: 14pt; }
+.stat-label { font-size: 8.5pt; }
+.stat + .stat { padding-inline-start: 3mm; border-color: var(--line); }
+
+.layout, .sidebar, .sidebar-panels { display: block; margin: 0; }
+.sidebar, .sidebar.enhanced { position: static; max-height: none; overflow: visible; padding: 0; }
+.sidebar-details::details-content { content-visibility: visible; display: block; }
+.side-card:has(.contact-list) { padding: 2mm 0; border: 0; }
+.side-card:has(.contact-list) .side-heading, .contact-item .icon-box { display: none; }
+.contact-list { display: flex; flex-wrap: wrap; gap: 1mm 4mm; }
+.contact-item { display: block; }
+
+.content-card section { padding: 3mm 0; }
+.section-title { display: block; margin: 2mm 0; font-size: 16pt; }
+h3 { margin: 3mm 0 1mm; }
+h4 { margin: 2.5mm 0 1mm; }
+h2, h3, h4 { break-after: avoid; }
+p { margin-bottom: 2mm; orphans: 2; widows: 2; }
+.featured-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3mm; }
+.featured-card { padding: 2.5mm; }
+.featured-title { font-size: 11pt; }
+.intro-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 2mm; }
+.mini-card, .service-card, .project-card { padding: 1.5mm 0; border: 0; }
+.service-grid, .project-list, .pub-list { display: block; }
+.grid-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1mm 3mm; }
+.grid-list li { padding: 0; border: 0; }
+.pub-tools { display: block; padding: 0; margin: 1mm 0; border: 0; background: none; }
+.pub-item { padding: 2mm 0; border: 0; border-bottom: .5pt solid var(--line); border-radius: 0; }
+.pub-title { font-size: 11pt; }
+.pub-item-latest .pub-index { color: var(--ink); background: none; }
+.badges { margin-top: 1mm; }
+.badge { padding: 0 1mm 0 0; background: none; }
+.pub-item, .project-card, .service-card, .featured-card, .timeline-item, .plain-list li { break-inside: avoid; }
+.admission-links a, .admission-contact .js-email { min-height: 0; }
+.admission-contact { break-inside: avoid; }

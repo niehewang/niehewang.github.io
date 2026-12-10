@@ -54,6 +54,8 @@
       copySearchLink: "复制筛选链接",
       searchLinkCopied: "已复制筛选链接",
       copyBib: "复制引用",
+      manualCitation: "BibTeX 引用，可手动复制",
+      backToTop: "返回顶部",
       copied: "已复制",
       copyFailed: "复制失败，请手动复制",
       resetFilters: "重置",
@@ -80,6 +82,8 @@
       copySearchLink: "Copy search link",
       searchLinkCopied: "Search link copied",
       copyBib: "Copy citation",
+      manualCitation: "BibTeX citation for manual copying",
+      backToTop: "Back to top",
       copied: "Copied",
       copyFailed: "Copy failed; copy manually",
       resetFilters: "Reset",
@@ -171,6 +175,7 @@
     if (sideContact) sideContact.textContent = copy[next].contact;
     if (sideTag) sideTag.textContent = copy[next].tag;
     if (sideNav) sideNav.textContent = copy[next].nav;
+    $("back-to-top")?.setAttribute("aria-label", copy[next].backToTop);
     const skip = document.querySelector(".skip-link");
     if (skip) {
       skip.href = next === "en" ? "#content-en" : "#content-zh";
@@ -208,16 +213,28 @@
   }
 
   function selectLanguage(lang) {
+    if (lang === currentLang()) return;
     const anchor = getLanguageAnchor();
-    let target = anchor?.target;
-    if (anchor && anchor.lang !== lang) {
-      target = $(target.id.replace(/-(zh|en)$/, `-${lang}`));
+    const sections = $("content-" + currentLang()).querySelectorAll("section[id]");
+    const margin = parseFloat(getComputedStyle(sections[0]).scrollMarginTop) || 0;
+    const reading = Array.from(sections).find((section) => {
+      const rect = section.getBoundingClientRect();
+      return rect.top <= margin + 1 && rect.bottom > margin + 1;
+    });
+    const position = reading?.getBoundingClientRect();
+    const progress = position ? Math.max(0, (margin - position.top) / position.height) : 0;
+    const translated = reading && $(reading.id.replace(/-(zh|en)$/, `-${lang}`));
+    if (anchor) {
       const url = new URL(window.location.href);
-      url.hash = target?.id || "";
+      const counterpart = $(anchor.target.id.replace(/-(zh|en)$/, `-${lang}`));
+      url.hash = translated?.id || counterpart?.id || "";
       window.history.replaceState(window.history.state, "", url);
     }
-    setLang(lang, { scroll: !target });
-    target?.scrollIntoView();
+    setLang(lang, { scroll: false });
+    if (translated) {
+      const rect = translated.getBoundingClientRect();
+      window.scrollTo({ top: window.scrollY + rect.top + rect.height * progress - margin, behavior: "instant" });
+    }
   }
 
   function bindActiveNav() {
@@ -234,34 +251,14 @@
         .filter((entry) => entry.isIntersecting)
         .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
       if (!visible) return;
-      links.forEach((a) => a.classList.toggle("active", a.getAttribute("href") === "#" + visible.target.id));
+      links.forEach((a) => {
+        const active = a.getAttribute("href") === "#" + visible.target.id;
+        a.classList.toggle("active", active);
+        if (active) a.setAttribute("aria-current", "location");
+        else a.removeAttribute("aria-current");
+      });
     }, { rootMargin: "-18% 0px -68% 0px", threshold: [.01, .08, .16, .32] });
     sections.forEach((section) => window.__hewangNavObserver.observe(section));
-  }
-
-  function initEmailLinks() {
-    const makeEmail = (value) => String(value || "")
-      .split(",")
-      .map((n) => String.fromCharCode(Number(n)))
-      .join("");
-
-    document.querySelectorAll(".js-email").forEach((el) => {
-      const email = makeEmail(el.getAttribute("data-email"));
-      if (!email) return;
-      el.href = "mailto:" + email;
-      el.setAttribute("aria-label", email);
-      el.setAttribute("title", email);
-      el.dataset.copyText = email;
-      const user = el.querySelector(".email-user");
-      const at = el.querySelector(".email-at");
-      const domain = el.querySelector(".email-domain");
-      const atIndex = email.indexOf("@");
-      if (user && at && domain && atIndex > 0) {
-        user.textContent = email.slice(0, atIndex);
-        at.textContent = "@";
-        domain.textContent = email.slice(atIndex + 1);
-      }
-    });
   }
 
   function showToast(message) {
@@ -321,9 +318,12 @@
       btn.className = "back-to-top";
       btn.type = "button";
       btn.textContent = "↑";
-      btn.setAttribute("aria-label", "Back to top");
+      btn.setAttribute("aria-label", copy[currentLang()].backToTop);
       document.body.appendChild(btn);
-      btn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+      btn.addEventListener("click", () => {
+        document.querySelector(".site-identity")?.focus({ preventScroll: true });
+        window.scrollTo({ top: 0 });
+      });
     }
 
     const progress = document.querySelector(".scroll-progress");
@@ -451,7 +451,18 @@
   number = {8},
   pages = {2145--2161},
   doi = {10.3778/j.issn.1673-9418.2511021},
-  url = {https://doi.org/10.3778/j.issn.1673-9418.2511021}
+  url = {https://opaj.napstic.cn/periodicalArticle/0120260902360348}
+}`,
+    "survey of asynchronous distributed key generation techniques": `@article{Shen2026AsynchronousDKGReview,
+  author = {Shen, Renfei and Li, Shuchang and Lu, Zhi and Li, Junming and Nie, Hewang and Lu, Songfeng},
+  title = {Survey of Asynchronous Distributed Key Generation Techniques},
+  journal = {Journal of Frontiers of Computer Science and Technology},
+  year = {2026},
+  volume = {20},
+  number = {8},
+  pages = {2145--2161},
+  doi = {10.3778/j.issn.1673-9418.2511021},
+  url = {https://opaj.napstic.cn/periodicalArticle/0120260902360348}
 }`,
     "watermarking for model ownership verification: invisible at deployment, activated by updates": `@article{Nie2026WatermarkingOwnershipVerification,
   author = {Nie, Hewang and Xiao, Jue and Lu, Zhi and Shen, Renfei and Yu, Chunqiang and Tang, Zhenjun},
@@ -1144,8 +1155,24 @@
       const pubCopy = event.target.closest(".pub-copy");
       if (pubCopy) {
         const lang = currentLang();
-        const ok = await copyText(pubCopy.dataset.citation || "");
-        showToast(ok ? copy[lang].copied : copy[lang].copyFailed);
+        const citation = pubCopy.dataset.citation;
+        if (await copyText(citation)) {
+          showToast(copy[lang].copied);
+        } else {
+          const meta = pubCopy.closest(".pub-meta");
+          let field = meta.querySelector(".manual-citation");
+          if (!field) {
+            field = document.createElement("textarea");
+            field.className = "manual-citation";
+            field.readOnly = true;
+            field.setAttribute("aria-label", copy[lang].manualCitation);
+            field.value = citation;
+            meta.appendChild(field);
+          }
+          field.focus();
+          field.select();
+          showToast(copy[lang].copyFailed);
+        }
         return;
       }
 
@@ -1153,7 +1180,7 @@
       if (email && (event.altKey || event.metaKey || event.ctrlKey)) {
         event.preventDefault();
         const lang = currentLang();
-        const ok = await copyText(email.dataset.copyText || email.textContent.trim());
+        const ok = await copyText(email.textContent.trim());
         showToast(ok ? copy[lang].copied : copy[lang].copyFailed);
       }
     });
@@ -1161,6 +1188,7 @@
 
   function initShortcuts() {
     document.addEventListener("keydown", (event) => {
+      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
       if (event.target && /input|textarea|select/i.test(event.target.tagName)) return;
       if (event.key === "/") {
         const section = currentLang() === "en" ? $("publications-en") : $("publications-zh");
@@ -1213,11 +1241,12 @@
 
     window.setLang = setLang;
     window.toggleTheme = () => setTheme(currentTheme() === "dark" ? "light" : "dark");
-    initEmailLinks();
     initPhotoFallback();
     initPublicationSearch();
     initScholarCache();
-    if (!applyAnchorLanguage(true)) setLang(safeGet(STORAGE_LANG) || "zh", { scroll: false });
+    const anchor = getLanguageAnchor();
+    setLang(anchor?.lang || safeGet(STORAGE_LANG) || "zh", { scroll: false, remember: !anchor });
+    anchor?.target.scrollIntoView({ behavior: "instant" });
     window.addEventListener("hashchange", () => applyAnchorLanguage());
     initScrollTools();
     initCopyActions();

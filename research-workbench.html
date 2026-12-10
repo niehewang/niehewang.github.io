@@ -8,21 +8,23 @@
   <meta name="robots" content="noindex,nofollow,noarchive">
   <meta name="theme-color" content="#eff4f2">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="assets/workbench.css?v=6.0.1">
+  <link rel="stylesheet" href="assets/workbench.css?v=6.0.2">
 </head>
 <body class="radar-locked">
-<div class="radar-gate" id="radarGate" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
+<div class="radar-gate" id="radarGate" role="dialog" aria-modal="true" aria-labelledby="gateTitle" aria-describedby="gateDescription">
   <div class="gate-card">
     <div class="gate-mark">HN</div>
-    <div class="kicker">PRIVATE RESEARCH WORKSPACE</div>
+    <div class="kicker" lang="en">RESEARCH OS</div>
     <h1 id="gateTitle">个人科研工作区</h1>
-    <p>论文雷达、项目监视与 Google Drive 科研材料均集中在此页面。请输入访问密码。</p>
-    <form id="gateForm" class="gate-form">
-      <input id="gatePassword" class="field full gate-input" type="password" inputmode="numeric" autocomplete="current-password" placeholder="访问密码" aria-label="访问密码">
-      <button class="btn primary gate-btn" type="submit">进入工作区</button>
+    <p id="gateDescription">此工作区供站主使用。密码用于解锁本页，访问 Google Drive 中的材料还需由账户持有人单独授权。</p>
+    <noscript><p>请启用 JavaScript 以解锁工作区。<br><span lang="en">Enable JavaScript to unlock the workspace.</span></p></noscript>
+    <form id="gateForm" class="gate-form" hidden>
+      <input id="gatePassword" class="field full gate-input" type="password" autocomplete="current-password" placeholder="访问密码" aria-label="访问密码" aria-describedby="gateError" required>
+      <button class="btn primary gate-btn" id="gateSubmit" type="submit">进入工作区</button>
     </form>
     <div class="gate-error" id="gateError" aria-live="polite"></div>
-    <a href="index.html" class="gate-back">← 返回个人主页</a>
+    <a href="index.html" class="gate-back" id="gateBack">← 返回个人主页</a>
+    <button type="button" class="gate-language" id="gateLanguage" lang="en" hidden>English</button>
   </div>
 </div>
 
@@ -62,7 +64,7 @@
 
   <div class="workspace">
     <aside class="side">
-      <nav class="nav" id="nav">
+      <nav class="nav" id="nav" aria-label="工作台分区">
         <button class="active" data-panel="today"><span>今日科研</span><small id="navTodayCount">·</small></button>
         <button data-panel="radar"><span>论文雷达</span><small id="navRadarCount">·</small></button>
         <button data-panel="projects"><span>项目监视</span><small id="navProjectCount">0</small></button>
@@ -110,10 +112,10 @@
           <button class="btn primary scan-btn" id="scanBtn"><span>扫描最近一年</span><small>IEEE / ACM Trans · CCF A · arXiv</small></button>
         </div>
         <div class="filter-row">
-          <input id="resultSearch" class="field grow" type="search" placeholder="筛选标题 / 作者 / venue / 关键词">
-          <select id="laneFilter" class="field"><option value="all">全部关联度</option><option value="core">核心相关</option><option value="adjacent">相邻方向</option><option value="inspiration">跨域启发</option></select>
-          <select id="sourceFilter" class="field"><option value="all">全部来源</option><option value="ieee">IEEE Transactions</option><option value="acm">ACM Transactions</option><option value="ccfa">CCF A</option><option value="arxiv">arXiv</option></select>
-          <select id="pdfFilter" class="field"><option value="all">全部全文状态</option><option value="pdf">有开放 PDF</option><option value="nopdf">暂无开放 PDF</option></select>
+          <input id="resultSearch" aria-label="筛选论文" class="field grow" type="search" placeholder="筛选标题 / 作者 / venue / 关键词">
+          <select id="laneFilter" aria-label="关联度" class="field"><option value="all">全部关联度</option><option value="core">核心相关</option><option value="adjacent">相邻方向</option><option value="inspiration">跨域启发</option></select>
+          <select id="sourceFilter" aria-label="论文来源" class="field"><option value="all">全部来源</option><option value="ieee">IEEE Transactions</option><option value="acm">ACM Transactions</option><option value="ccfa">CCF A</option><option value="arxiv">arXiv</option></select>
+          <select id="pdfFilter" aria-label="全文状态" class="field"><option value="all">全部全文状态</option><option value="pdf">有开放 PDF</option><option value="nopdf">暂无开放 PDF</option></select>
         </div>
         <div class="selection-strip" id="selectionStrip">尚未扫描。</div>
         <div class="paper-grid" id="paperGrid"></div>
@@ -125,7 +127,7 @@
           <div class="panel-tools"><button class="btn" id="autoDiscoverProjectsBtn">自动发现常用项目</button><button class="btn primary" id="scanAllProjectsBtn">扫描全部项目</button></div>
         </div>
         <div class="project-addbar">
-          <input id="projectQuery" class="field grow" placeholder="输入 Drive 项目文件夹名称，例如 FAS、双臂抓取">
+          <input id="projectQuery" aria-label="Drive 项目文件夹名称" class="field grow" placeholder="输入 Drive 项目文件夹名称，例如 FAS、双臂抓取">
           <button class="btn" id="searchProjectBtn">查找文件夹</button>
         </div>
         <div class="candidate-list" id="projectCandidates"></div>
@@ -135,7 +137,7 @@
       <section id="panel-experiments" class="panel">
         <div class="panel-head">
           <div><h2>Experiment Inspector</h2><p>从目录名和结果文件判断 seed、retry、status/result/log 是否齐全；不读取或执行实验代码。</p></div>
-          <div class="panel-tools"><select id="experimentProjectSelect" class="field"></select><button class="btn primary" id="inspectExperimentBtn">体检选中项目</button></div>
+          <div class="panel-tools"><select id="experimentProjectSelect" aria-label="待体检的项目" class="field"></select><button class="btn primary" id="inspectExperimentBtn">体检选中项目</button></div>
         </div>
         <div class="experiment-report" id="experimentReport"></div>
       </section>
@@ -151,7 +153,7 @@
       <section id="panel-library" class="panel">
         <div class="panel-head"><div><h2>Google Drive /paper</h2><p>论文雷达去重的主库，并提供重复文件、临时命名、arXiv 编号文件等健康检查。</p></div><button class="btn" id="refreshLibraryBtn">刷新目录</button></div>
         <div class="library-health" id="libraryHealth"></div>
-        <input id="librarySearch" class="field full" type="search" placeholder="搜索 Drive 中的文件名">
+        <input id="librarySearch" aria-label="论文库文件名" class="field full" type="search" placeholder="搜索 Drive 中的文件名">
         <div class="library-list" id="libraryList"></div>
       </section>
 
@@ -167,7 +169,7 @@
           <label class="select-wrap"><span>移动到</span><select id="organizerDestination" class="field"><option value="">仅重命名 / 暂不移动</option></select></label>
         </div>
         <div class="organizer-actions">
-          <input id="newFolderName" class="field grow" placeholder="在当前范围中新建文件夹，例如 Archive_2026">
+          <input id="newFolderName" aria-label="新文件夹名称" class="field grow" placeholder="在当前范围中新建文件夹，例如 Archive_2026">
           <button class="btn" id="createFolderBtn">新建文件夹</button>
           <button class="btn" id="selectOrganizerBtn">全选当前建议</button>
         </div>
@@ -184,10 +186,10 @@
         <div class="panel-head"><div><h2>Radar 偏好</h2><p>每个研究 Profile 都有独立关键词。可修改当前 Profile；恢复默认不会影响其他 Profile。</p></div><div class="panel-tools"><button class="btn" id="resetWatchBtn">恢复当前 Profile 默认</button><button class="btn primary" id="saveWatchBtn">保存偏好</button></div></div>
         <label class="form-label">当前 Profile<select id="watchProfileSelect" class="field"></select></label>
         <div class="settings-grid">
-          <div class="settings-card"><h3>核心相关</h3><p>高权重，决定该 Profile 的主干。</p><textarea class="field full tall" id="coreTerms"></textarea></div>
-          <div class="settings-card"><h3>相邻方向</h3><p>扩大邻域，优先保留问题或方法可迁移的工作。</p><textarea class="field full tall" id="adjacentTerms"></textarea></div>
-          <div class="settings-card"><h3>跨域启发</h3><p>低比例探索统计、密码、表示、控制、信息论等方法。</p><textarea class="field full tall" id="inspirationTerms"></textarea></div>
-          <div class="settings-card"><h3>排除词</h3><p>降低明显歧义结果。</p><textarea class="field full tall" id="negativeTerms"></textarea></div>
+          <div class="settings-card"><h3>核心相关</h3><p>高权重，决定该 Profile 的主干。</p><textarea class="field full tall" id="coreTerms" aria-label="核心关键词"></textarea></div>
+          <div class="settings-card"><h3>相邻方向</h3><p>扩大邻域，优先保留问题或方法可迁移的工作。</p><textarea class="field full tall" id="adjacentTerms" aria-label="相邻方向关键词"></textarea></div>
+          <div class="settings-card"><h3>跨域启发</h3><p>低比例探索统计、密码、表示、控制、信息论等方法。</p><textarea class="field full tall" id="inspirationTerms" aria-label="跨域启发关键词"></textarea></div>
+          <div class="settings-card"><h3>排除词</h3><p>降低明显歧义结果。</p><textarea class="field full tall" id="negativeTerms" aria-label="排除词"></textarea></div>
         </div>
       </section>
     </main>
@@ -196,28 +198,29 @@
   <footer class="footer">Research OS v6 · 数据优先保存在浏览器与您的 Google Drive；GitHub Pages 中不保存 Drive access token。</footer>
 </div>
 
-<div class="modal" id="settingsModal" aria-hidden="true">
+<dialog class="modal" id="settingsModal" aria-labelledby="settingsModalTitle">
   <div class="modal-box compact">
-    <div class="panel-head"><div><h2>连接设置</h2><p>Google Client ID 已预置。Access Token 仅存在当前页面内存。</p></div><button class="btn" id="closeSettingsBtn">关闭</button></div>
+    <div class="panel-head"><div><h2 id="settingsModalTitle">连接设置</h2><p>Google Client ID 已预置。Access Token 仅存在当前页面内存。</p></div><button class="btn" id="closeSettingsBtn">关闭</button></div>
     <label class="form-label">Google OAuth Client ID<input id="googleClientIdInput" class="field full" autocomplete="off"></label>
+    <p class="dialog-status" role="status"></p>
     <div class="setup-note">通常无需修改。如果 Google Cloud 后续更换 OAuth Client，只需在此粘贴一次新的 Client ID。</div>
     <div class="form-actions"><button class="btn primary" id="saveSettingsBtn">保存</button></div>
   </div>
-</div>
+</dialog>
 
-<div class="modal" id="noteModal" aria-hidden="true">
+<dialog class="modal" id="noteModal" aria-labelledby="noteModalTitle">
   <div class="modal-box">
     <div class="panel-head"><div><h2 id="noteModalTitle">阅读笔记</h2><p>可以继续编辑后下载或上传到 Google Drive。</p></div><button class="btn" id="closeNoteBtn">关闭</button></div>
-    <textarea id="noteEditor" class="field full note-editor"></textarea>
-    <div class="form-actions"><select id="noteDestination" class="field"></select><button class="btn" id="downloadNoteBtn">下载 .md</button><button class="btn primary" id="uploadNoteBtn">上传到 Drive</button></div>
+    <p class="dialog-status" role="status"></p>
+    <textarea id="noteEditor" class="field full note-editor" aria-label="阅读笔记正文"></textarea>
+    <div class="form-actions"><select id="noteDestination" class="field" aria-label="上传目标文件夹"></select><button class="btn" id="downloadNoteBtn">下载 .md</button><button class="btn primary" id="uploadNoteBtn">上传到 Drive</button></div>
   </div>
-</div>
+</dialog>
 
-<div class="toast" id="toast"></div>
-<script src="assets/radar-gate.js?v=6.0.1"></script>
-<script src="https://accounts.google.com/gsi/client" async defer></script>
+<div class="toast" id="toast" role="status"></div>
+<script src="assets/radar-gate.js?v=6.0.2"></script>
 <script src="assets/research-config.js?v=6.0.1"></script>
 <script src="assets/ccf-a-2026.js?v=6.0.1"></script>
-<script src="assets/workbench.js?v=6.0.1"></script>
+<script src="assets/workbench.js?v=6.0.2"></script>
 </body>
 </html>

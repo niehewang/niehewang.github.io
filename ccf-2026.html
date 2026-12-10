@@ -454,6 +454,8 @@
       cursor: pointer;
     }
 
+    .select:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
     .quick-examples {
       display: flex;
       align-items: center;
@@ -576,6 +578,11 @@
 
     .main { min-width: 0; }
 
+    #results { scroll-margin-top: 15rem; }
+    .card-pages { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 14px; }
+    .card-pages[hidden] { display: none; }
+    .card-pages button:disabled { opacity: .5; cursor: default; }
+
     .smart-answer {
       display: none;
       margin-bottom: 14px;
@@ -655,6 +662,9 @@
 
     .result-count {
       display: inline-flex;
+      flex-wrap: wrap;
+      max-width: 100%;
+      overflow-wrap: anywhere;
       align-items: center;
       gap: 9px;
       color: var(--muted);
@@ -935,6 +945,9 @@
       box-shadow: 0 8px 22px rgba(15,23,42,.08);
     }
 
+    .matrix-label { display: none; }
+    .matrix-cell:disabled { cursor: default; }
+
     .toast {
       position: fixed;
       right: 20px;
@@ -970,6 +983,7 @@
       place-items: center;
       cursor: pointer;
       opacity: 0;
+      visibility: hidden;
       transform: translateY(10px);
       pointer-events: none;
       transition: all .22s var(--ease);
@@ -978,6 +992,7 @@
 
     .backtop.show {
       opacity: 1;
+      visibility: visible;
       transform: translateY(0);
       pointer-events: auto;
     }
@@ -1009,6 +1024,13 @@
       .cards { grid-template-columns: 1fr; }
     }
 
+    @media (max-width: 820px) {
+      .matrix { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .matrix-cell.head:not(.matrix-row-label), .matrix-cell:disabled { display: none; }
+      .matrix-row-label { grid-column: 1 / -1; justify-content: flex-start; }
+      .matrix-label { display: inline; margin-right: .5em; }
+    }
+
     @media (max-width: 760px) {
       .wrap { width: min(100% - 22px, 1480px); padding-top: 12px; }
       .topbar { position: static; border-radius: 24px; align-items: stretch; flex-direction: column; }
@@ -1024,14 +1046,10 @@
       .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .answer-body { grid-template-columns: 1fr; }
       .answer-rank { width: 46px; height: 46px; border-radius: 17px; font-size: 1.25rem; }
-      .matrix { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .matrix-cell.head:first-child { grid-column: 1 / -1; }
-      .matrix-cell.head:not(:first-child) { display: none; }
-      .matrix-row-label { justify-content: flex-start; color: var(--text); }
+      #results { scroll-margin-top: 12px; }
     }
 
     @media (max-width: 480px) {
-      .stat-grid { grid-template-columns: 1fr; }
       .paper-card { padding: 14px; border-radius: 18px; }
       .card-top { flex-direction: column; }
       .answer-head { align-items: flex-start; flex-direction: column; }
@@ -1086,7 +1104,7 @@
       <div class="search-row">
         <div class="search-box">
           <span class="search-icon">⌕</span>
-          <input id="q" type="search" aria-label="查询会议和期刊" placeholder="输入 TIFS / ICML / ACM MM / 计算机学报 / T1 中文期刊 / 安全 A 会议 ..." autocomplete="off" spellcheck="false" autofocus />
+          <input id="q" type="search" aria-label="查询会议和期刊" placeholder="输入简称、全称或关键词" autocomplete="off" spellcheck="false" />
           <button class="clear-search" type="button" id="clearBtn" aria-label="清空搜索">×</button>
         </div>
         <select class="select" id="sortBy" aria-label="排序方式">
@@ -1109,6 +1127,7 @@
         <button class="example" type="button" data-query="计算机学报">计算机学报</button>
         <button class="example" type="button" data-query="T1 中文期刊">T1 中文期刊</button>
         <button class="example" type="button" data-query="T1 英文期刊">T1 英文期刊</button>
+        <a href="#results">查看结果 ↓</a>
       </div>
     </section>
 
@@ -1141,20 +1160,25 @@
         </section>
       </aside>
 
-      <main class="main">
+      <main class="main" id="results" tabindex="-1">
         <section class="smart-answer" id="smartAnswer" aria-live="polite"></section>
 
         <div class="result-toolbar">
-          <div class="result-count" aria-live="polite">当前显示 <span class="count-number" id="count">0</span> 条结果 <span id="filterSummary"></span></div>
-          <div class="view-tabs" aria-label="视图切换">
+          <div class="result-count" aria-live="polite">共 <span class="count-number" id="count">0</span> 条结果 <span id="filterSummary"></span></div>
+          <div class="view-tabs" role="group" aria-label="视图切换">
             <button class="view-tab active" type="button" id="cardViewBtn">卡片</button>
             <button class="view-tab" type="button" id="tableViewBtn">表格</button>
           </div>
         </div>
 
         <section class="cards" id="cards"></section>
+        <nav class="card-pages" id="cardPages" aria-label="结果分页" hidden>
+          <button class="btn" type="button" id="prevPage">上一页</button>
+          <span id="pageNumber" aria-live="polite"></span>
+          <button class="btn" type="button" id="nextPage">下一页</button>
+        </nav>
 
-        <section class="table-wrap" id="tableWrap">
+        <section class="table-wrap" id="tableWrap" aria-label="查询结果表" tabindex="0">
           <table>
             <thead>
               <tr>
@@ -1192,7 +1216,7 @@
   </div>
 
   <button class="backtop" id="backtop" type="button" aria-label="返回顶部">↑</button>
-  <div class="toast" id="toast">已复制</div>
+  <div class="toast" id="toast" role="status"></div>
 
   <script>
     "use strict";
@@ -1984,6 +2008,8 @@
     const subjectOrder = Object.fromEntries(subjects.slice(1).map((s, i) => [s, i]));
     const kindOrder = { "期刊": 1, "会议": 2, "中文期刊": 3, "英文期刊": 4 };
     const sortValues = new Set(["relevance", "rank", "subject", "kind", "name"]);
+    const cardsPerPage = 40;
+    let cardPage = 1;
 
     function safeGet(key) {
       try {
@@ -2106,16 +2132,13 @@
     }
 
     function highlight(text, query) {
-      const safe = escapeHTML(text || "");
       const tokens = normalize(query).split(" ").filter(t => t.length >= 2 && !["ccf", "class", "rank"].includes(t));
-      if (!tokens.length) return safe;
-      let out = safe;
+      if (!tokens.length) return escapeHTML(text);
       const uniq = [...new Set(tokens)].sort((a,b) => b.length - a.length).slice(0, 8);
-      for (const token of uniq) {
-        const escaped = token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-        out = out.replace(new RegExp(`(${escaped})`, "ig"), "<mark>$1</mark>");
-      }
-      return out;
+      const pattern = uniq.map(token => token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
+      return String(text || "").split(new RegExp(`(${pattern})`, "ig")).map((part, i) =>
+        i % 2 ? `<mark>${escapeHTML(part)}</mark>` : escapeHTML(part)
+      ).join("");
     }
 
     function inferFromQuery(q) {
@@ -2194,10 +2217,14 @@
       return score;
     }
 
+    function matchesKind(item, kind) {
+      return !kind || kind === "全部" || item.kind === kind || (kind === "期刊" && item.kind.endsWith("期刊"));
+    }
+
     function passesExplicitFilters(item) {
       return (state.subject === "全部" || item.subject === state.subject) &&
              (state.rank === "全部" || item.rank === state.rank) &&
-             (state.kind === "全部" || item.kind === state.kind) &&
+             matchesKind(item, state.kind) &&
              (state.flag === "全部" || item.flagLabel === state.flag);
     }
 
@@ -2205,8 +2232,7 @@
       if (!q.trim()) return true;
       if (inferred.subject && item.subject !== inferred.subject) return false;
       if (inferred.rank && item.rank !== inferred.rank) return false;
-      if (inferred.kind === "期刊" && item.kind === "会议") return false;
-      if (inferred.kind && inferred.kind !== "期刊" && item.kind !== inferred.kind) return false;
+      if (!matchesKind(item, inferred.kind)) return false;
       if (inferred.flag && item.flagLabel !== inferred.flag) return false;
       return inferred.freeTokens.every(token => {
         const key = compact(token);
@@ -2239,7 +2265,7 @@
 
     function buildChips(containerId, values, key) {
       const box = $("#" + containerId);
-      box.innerHTML = values.map(v => `<button class="chip ${state[key] === v ? "active" : ""}" type="button" data-key="${key}" data-value="${escapeHTML(v)}">${escapeHTML(v)}</button>`).join("");
+      box.innerHTML = values.map(v => `<button class="chip" type="button" data-key="${key}" data-value="${escapeHTML(v)}">${escapeHTML(v)}</button>`).join("");
     }
 
     function renderStats() {
@@ -2277,7 +2303,7 @@
         <div class="answer-body">
           <div class="answer-rank">${item.rank}</div>
           <div>
-            <h2 class="answer-title">${escapeHTML(item.abbr || item.name)}</h2>
+            <h2 class="answer-title">${escapeHTML(item.abbr === "-" ? item.name : item.abbr || item.name)}</h2>
             <div class="answer-meta">${escapeHTML(item.displayName)}</div>
             <div class="answer-meta">${escapeHTML(item.subject)} · ${escapeHTML(rankText(item))} 类 · ${escapeHTML(item.kind)} · ${escapeHTML(item.publisher || "-")}${item.flag !== "0" ? " · " + escapeHTML(item.flagLabel) : ""}</div>
           </div>
@@ -2291,12 +2317,19 @@
     }
 
     function formatItem(item) {
-      return `${item.abbr || item.name}｜${item.displayName}｜${item.subject}｜${rankText(item)}类｜${item.kind}｜${item.publisher || "-"}` + (item.flag !== "0" ? `｜${item.flagLabel}` : "");
+      const name = item.abbr && item.abbr !== "-" ? `${item.abbr}｜${item.displayName}` : item.displayName;
+      return `${name}｜${item.subject}｜${rankText(item)}类｜${item.kind}｜${item.publisher || "-"}` + (item.flag !== "0" ? `｜${item.flagLabel}` : "");
     }
 
     function renderCards(results) {
-      const limit = 300;
-      const shown = results.slice(0, limit);
+      const pages = Math.ceil(results.length / cardsPerPage);
+      cardPage = Math.max(1, Math.min(cardPage, pages));
+      const start = (cardPage - 1) * cardsPerPage;
+      const shown = results.slice(start, start + cardsPerPage);
+      $("#cardPages").hidden = pages <= 1;
+      $("#pageNumber").textContent = pages > 1 ? `第 ${cardPage} / ${pages} 页` : "";
+      $("#prevPage").disabled = cardPage === 1;
+      $("#nextPage").disabled = cardPage >= pages;
       $("#cards").innerHTML = shown.map(item => `
         <article class="paper-card ${item.flagCss}">
           <div class="card-top">
@@ -2314,7 +2347,7 @@
             <button class="copy-btn" type="button" data-copy="${escapeHTML(formatItem(item))}">复制</button>
           </div>
         </article>
-      `).join("") + (results.length > limit ? `<article class="paper-card"><p class="paper-name">结果较多，仅显示前 ${limit} 条。请继续输入关键词缩小范围。</p></article>` : "");
+      `).join("");
     }
 
     function renderTable(results) {
@@ -2344,7 +2377,9 @@
         html += `<div class="matrix-cell head matrix-row-label">${subj}</div>`;
         for (const [label, rank, kind] of columns) {
           const count = data.filter(d => d.subject === subj && d.rank === rank && (kind === "全部" || d.kind === kind)).length;
-          html += `<button class="matrix-cell clickable" type="button" data-subject="${subj}" data-rank="${rank}" data-kind="${kind}">${count}</button>`;
+          html += `<button class="matrix-cell${count ? " clickable" : ""}" type="button" ${count ? "" : "disabled"}
+            aria-label="${subj}，${label}，${count} 条" data-subject="${subj}" data-rank="${rank}" data-kind="${kind}">
+            <span class="matrix-label">${label}</span>${count}</button>`;
         }
       }
       $("#matrix").innerHTML = html;
@@ -2367,25 +2402,29 @@
       $("#filterSummary").textContent = parts.length ? `｜${parts.join(" · ")}` : "";
     }
 
-    function render() {
-      buildChips("subjectChips", subjects, "subject");
-      buildChips("rankChips", ranks, "rank");
-      buildChips("kindChips", kinds, "kind");
-      buildChips("flagChips", flags, "flag");
+    function render(page = 1) {
+      cardPage = page;
+      document.querySelectorAll(".chip").forEach(chip => {
+        const selected = chip.dataset.value === state[chip.dataset.key];
+        chip.classList.toggle("active", selected);
+        chip.setAttribute("aria-pressed", selected);
+      });
       updateHints();
 
       const { results } = getResults();
       $("#count").textContent = results.length;
       renderFilterSummary();
       renderSmartAnswer(results);
-      renderCards(results);
-      renderTable(results);
+      renderCards(state.view === "card" ? results : []);
+      renderTable(state.view === "table" ? results : []);
       $("#emptyState").classList.toggle("show", results.length === 0);
       $("#cards").classList.toggle("hidden", state.view !== "card" || results.length === 0);
       $("#tableWrap").classList.toggle("visible", state.view === "table" && results.length > 0);
       $("#tableWrap").classList.toggle("hidden", state.view !== "table" || results.length === 0);
       $("#cardViewBtn").classList.toggle("active", state.view === "card");
       $("#tableViewBtn").classList.toggle("active", state.view === "table");
+      $("#cardViewBtn").setAttribute("aria-pressed", state.view === "card");
+      $("#tableViewBtn").setAttribute("aria-pressed", state.view === "table");
       syncStateToUrl();
     }
 
@@ -2427,13 +2466,23 @@
         await navigator.clipboard.writeText(text);
         showToast(message);
       } catch (_) {
-        const ta = document.createElement("textarea");
-        ta.value = text;
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand("copy");
-        ta.remove();
-        showToast(message);
+        const focused = document.activeElement;
+        const field = document.createElement("textarea");
+        field.value = text;
+        field.style.cssText = "position:fixed;left:0;top:0;opacity:0";
+        document.body.appendChild(field);
+        field.select();
+        let copied = false;
+        try {
+          copied = document.execCommand("copy");
+        } catch (_) {
+          // Some browsers block both clipboard APIs.
+        } finally {
+          field.remove();
+          focused?.focus({ preventScroll: true });
+        }
+        if (copied) showToast(message);
+        else window.prompt("请手动复制以下内容", text);
       }
     }
 
@@ -2452,6 +2501,14 @@
 
       $("#resetBtn").addEventListener("click", () => resetFilters(false));
       $("#focusBtn").addEventListener("click", () => { $("#q").focus(); $("#q").select(); });
+
+      function goToPage(page) {
+        render(page);
+        $("#results").focus({ preventScroll: true });
+        $("#results").scrollIntoView();
+      }
+      $("#prevPage").addEventListener("click", () => goToPage(cardPage - 1));
+      $("#nextPage").addEventListener("click", () => goToPage(cardPage + 1));
 
       $("#sortBy").addEventListener("change", (e) => {
         state.sortBy = e.target.value;
@@ -2489,7 +2546,8 @@
           state.q = "";
           $("#q").value = "";
           render();
-          window.scrollTo({ top: $(".search-zone").offsetTop - 14, behavior: "smooth" });
+          $("#results").focus({ preventScroll: true });
+          $("#results").scrollIntoView();
         }
       });
 
@@ -2554,6 +2612,10 @@
       renderMatrix();
       setupEvents();
       readStateFromUrl();
+      buildChips("subjectChips", subjects, "subject");
+      buildChips("rankChips", ranks, "rank");
+      buildChips("kindChips", kinds, "kind");
+      buildChips("flagChips", flags, "flag");
       state.view = state.view === "table" ? "table" : "card";
       $("#q").value = state.q;
       $("#sortBy").value = state.sortBy;
